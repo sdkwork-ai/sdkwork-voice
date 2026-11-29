@@ -14,7 +14,7 @@ fn exposes_voice_backend_route_catalog() {
     assert!(backend_routes.iter().any(|route| {
         route.method == HttpMethod::Post
             && route.path == "/backend/v3/api/voice/provider_webhooks/{providerCode}"
-            && route.operation_id == "providerWebhooks.accept"
+            && route.operation_id == "providerWebhooks.create"
     }));
     assert!(backend_routes.iter().any(|route| {
         route.method == HttpMethod::Post

@@ -343,6 +343,9 @@ pub struct VoiceProfileRecord {
     pub provider_code: Option<String>,
     pub sample_media_json: String,
     pub duration_seconds: Option<i32>,
+    pub consent_json: Option<String>,
+    pub clone_task_id: Option<i64>,
+    pub last_error: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -362,6 +365,19 @@ pub struct NewVoiceProfile {
     pub provider_code: Option<String>,
     pub sample_media_json: String,
     pub duration_seconds: Option<i32>,
+    pub consent_json: Option<String>,
+    pub clone_task_id: Option<i64>,
+}
+
+/// Outcome of a `voice_clone` task, applied to the profile it provisions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VoiceProfileCloneOutcome {
+    pub id: i64,
+    pub tenant_id: i64,
+    pub voice_id: Option<String>,
+    pub provider_code: Option<String>,
+    pub status: String,
+    pub last_error: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -589,6 +605,14 @@ pub trait VoiceRepositoryPort: Send + Sync {
     async fn update_voice_profile(
         &self,
         update: VoiceProfileUpdate,
+    ) -> Result<VoiceProfileRecord, VoiceServiceError>;
+
+    /// Applies the outcome of a `voice_clone` task to the profile it provisions:
+    /// a succeeded clone stores the provider voice id and flips the profile to
+    /// `ready`, a failed clone stores the error and flips it to `failed`.
+    async fn complete_voice_clone(
+        &self,
+        outcome: VoiceProfileCloneOutcome,
     ) -> Result<VoiceProfileRecord, VoiceServiceError>;
 
     async fn delete_voice_profile(

@@ -15,6 +15,7 @@ export type SdkworkVoiceOperationType =
   | "translation"
   | "sound_effect"
   | "music"
+  | "voice_clone"
   | "realtime_session"
   | "realtime_client_secret"
   | "realtime_call"

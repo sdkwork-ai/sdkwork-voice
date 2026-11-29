@@ -59,6 +59,7 @@ Do not copy root standard text into this repository. If these relative paths do 
 - TypeScript/Node code: `../sdkwork-specs/TYPESCRIPT_CODE_SPEC.md`.
 - Frontend/UI code: `../sdkwork-specs/FRONTEND_CODE_SPEC.md`, `../sdkwork-specs/FRONTEND_SPEC.md`, `../sdkwork-specs/UI_ARCHITECTURE_SPEC.md`, and exactly one detailed UI architecture spec.
 - API, SDK, database, runtime, security, and deployment changes must follow the task matrix in `../sdkwork-specs/README.md`.
+- Voice clone or speaker library changes: `../sdkwork-specs/ASSET_SPEC.md` section 7 — this repository owns clone tasks, consent, and provider voice ids; the speaker library entry lives in the `sdkwork-assets` catalog, so a clone change must keep `samples`, `consent`, `status`, and `voiceId` in the documented shape. Verify with `node ../sdkwork-specs/tools/check-asset-standard.mjs --workspace ..`.
 
 Language-specific specs are on-demand; do not load Rust, Java, TypeScript, and frontend specs for unrelated tasks.
 

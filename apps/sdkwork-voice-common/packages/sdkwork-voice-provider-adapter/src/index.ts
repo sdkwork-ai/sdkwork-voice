@@ -111,6 +111,23 @@ export interface VoiceCreateCommand {
   provider?: VoiceProviderOptions;
 }
 
+/**
+ * Instant voice cloning command. The samples are delivery URLs; the adapter
+ * downloads them and uploads the bytes because the vendor's cloning endpoint
+ * only accepts a multipart body.
+ */
+export interface VoiceCloneCreateCommand {
+  description?: string;
+  name: string;
+  provider?: VoiceProviderOptions;
+  samples: Array<{
+    url?: string;
+    publicUrl?: string;
+    mimeType?: string;
+  }>;
+  signal?: AbortSignal;
+}
+
 export interface VoiceRetrieveCommand {
   provider?: VoiceProviderOptions;
   voiceId: string;
@@ -217,6 +234,7 @@ export interface VoiceProviderAdapter {
   ): Promise<SdkworkVoiceProviderInvocationResult>;
   startSoundEffect(command: VoiceSoundEffectCreateCommand): Promise<SdkworkVoiceProviderInvocationResult>;
   startSpeech(command: VoiceSpeechCreateCommand): Promise<SdkworkVoiceProviderInvocationResult>;
+  startVoiceClone(command: VoiceCloneCreateCommand): Promise<SdkworkVoiceProviderInvocationResult>;
   startTranscription(command: VoiceTranscriptionCreateCommand): Promise<SdkworkVoiceProviderInvocationResult>;
   startTranslation(command: VoiceTranslationCreateCommand): Promise<SdkworkVoiceProviderInvocationResult>;
   updateVoiceConsent(command: VoiceConsentUpdateCommand): Promise<SdkworkVoiceProviderInvocationResult>;
@@ -281,6 +299,15 @@ export interface CloudRouterVoiceProviderClient {
         generations?: {
           create(body: unknown): Promise<unknown>;
           retrieve?(taskId: string): Promise<unknown>;
+        };
+      };
+    };
+  };
+  audioElevenlabs?: {
+    v1?: {
+      voices?: {
+        add?: {
+          create(body: unknown): Promise<unknown>;
         };
       };
     };
@@ -558,6 +585,33 @@ function buildVoiceListParams(command: VoiceListCommand) {
     limit: command.limit,
     order: command.order,
   };
+}
+
+async function loadVoiceCloneSamples(
+  samples: VoiceCloneCreateCommand["samples"],
+  signal?: AbortSignal,
+): Promise<Blob[]> {
+  if (samples.length === 0) {
+    throw new Error("voice clone requires at least one audio sample");
+  }
+  const files: Blob[] = [];
+  for (const sample of samples) {
+    const url = sample.url ?? sample.publicUrl;
+    if (!url) {
+      throw new Error("voice clone sample is missing a url");
+    }
+    const response = await fetch(url, signal ? { signal } : undefined);
+    if (!response.ok) {
+      throw new Error(`failed to load voice clone sample: ${response.status}`);
+    }
+    const blob = await response.blob();
+    files.push(
+      sample.mimeType && blob.type !== sample.mimeType
+        ? new Blob([blob], { type: sample.mimeType })
+        : blob,
+    );
+  }
+  return files;
 }
 
 function buildVoiceCreateBody(command: VoiceCreateCommand) {
@@ -1661,6 +1715,22 @@ export function createCloudRouterVoiceProviderAdapter(
         "create",
         "audio.voices.create",
         withDefinedValues(buildVoiceCreateBody(command)),
+      );
+      return completed(providerCode, response);
+    },
+
+    async startVoiceClone(command) {
+      const providerCode = providerCodeFrom(command, "elevenlabs");
+      const files = await loadVoiceCloneSamples(command.samples, command.signal);
+      const response = await callClientMethod(
+        options.client.audioElevenlabs?.v1?.voices?.add,
+        "create",
+        "audioElevenlabs.v1.voices.add.create",
+        withDefinedValues({
+          description: command.description,
+          files,
+          name: command.name,
+        }),
       );
       return completed(providerCode, response);
     },

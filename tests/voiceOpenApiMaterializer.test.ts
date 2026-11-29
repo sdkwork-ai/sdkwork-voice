@@ -47,7 +47,7 @@ describe("sdkwork-voice OpenAPI materializer", () => {
       "providerRoutes.update",
       "providerWebhookEvents.list",
       "providerWebhookEvents.replay",
-      "providerWebhooks.accept",
+      "providerWebhooks.create",
       "requestLogs.list",
       "taskEvents.list",
       "tasks.list",
@@ -90,7 +90,7 @@ describe("sdkwork-voice OpenAPI materializer", () => {
     expect(appOpenApi.paths["/app/v3/api/voice/sound_effects"]?.post?.operationId).toBe("soundEffects.create");
     expect(appOpenApi.paths["/app/v3/api/voice/music"]?.post?.operationId).toBe("music.create");
     expect(appOpenApi.paths["/app/v3/api/voice/tasks/{taskId}"]?.get?.operationId).toBe("tasks.retrieve");
-    expect(backendOpenApi.paths["/backend/v3/api/voice/provider_webhooks/{providerCode}"]?.post?.operationId).toBe("providerWebhooks.accept");
+    expect(backendOpenApi.paths["/backend/v3/api/voice/provider_webhooks/{providerCode}"]?.post?.operationId).toBe("providerWebhooks.create");
     expect(backendOpenApi.paths["/backend/v3/api/voice/tasks/{taskId}/reconcile"]?.post?.operationId).toBe("tasks.reconcile");
     expect(requestBodySchemaRef(appOpenApi.paths["/app/v3/api/voice/speech"]?.post)).toBe("#/components/schemas/VoiceSpeechCreateCommand");
     expect(requestBodySchemaRef(appOpenApi.paths["/app/v3/api/voice/sound_effects"]?.post)).toBe("#/components/schemas/VoiceSoundEffectCreateCommand");
@@ -121,6 +121,7 @@ describe("sdkwork-voice OpenAPI materializer", () => {
       "translation",
       "sound_effect",
       "music",
+      "voice_clone",
       "realtime_session",
       "realtime_client_secret",
       "realtime_call",

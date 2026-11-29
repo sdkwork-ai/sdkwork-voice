@@ -108,7 +108,7 @@ pub fn backend_routes() -> Vec<VoiceHttpRoute> {
             HttpMethod::Post,
             "/backend/v3/api/voice/provider_webhooks/{providerCode}",
             "voice",
-            "providerWebhooks.accept",
+            "providerWebhooks.create",
         ),
         VoiceHttpRoute::new(
             HttpMethod::Get,

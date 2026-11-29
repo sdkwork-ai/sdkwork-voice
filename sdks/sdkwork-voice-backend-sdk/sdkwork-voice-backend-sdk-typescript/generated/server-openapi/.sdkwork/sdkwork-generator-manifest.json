@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "bin/publish-core.mjs",
-      "sha256": "98ad0918a78bfbe22bf8f12fec709b0bed545b9e01edd40f5e4abf31a23378a5"
+      "sha256": "6c2553df857f332f1a19e552f24b3320632d898eea5bd7a75fa5dc13a84b141b"
     },
     {
       "path": "bin/publish.ps1",
@@ -40,19 +40,19 @@
     },
     {
       "path": "package.json",
-      "sha256": "1dfe2e627ddec3b0348a3e4eb29e8df8146d55324af1a4d172dc5f5191c64c3f"
+      "sha256": "bdadbcdc4b2d87bc39df4f93105c5d31337440afc7084518b973eec1a7287077"
     },
     {
       "path": "README.md",
-      "sha256": "03e9916dee72310d364e5b026b15842af60803a66946de303f5477985f370010"
+      "sha256": "377a6501770647e51d712bc88d62be281c7f1c64d0cf4f960f9a8e504d8e63fb"
     },
     {
       "path": "sdkwork-sdk.json",
-      "sha256": "4e39eacd0ee44479061c529d4a56b869dc570ce26440bdab9433e1707a0c5bfb"
+      "sha256": "c4a8144ac24e9a8e74094803f638d963dc94a9a86e5353a56aa9eb25a95057ed"
     },
     {
       "path": "src/api/base.ts",
-      "sha256": "02ad25e6bf331ff241ba387c2947ddf1900dd849038e08c2757416a3aa788a04"
+      "sha256": "94d136c54a008dfe7602e373a0b2c79176bbf2fc6e7c899fc23b1f12f750380f"
     },
     {
       "path": "src/api/index.ts",
@@ -64,7 +64,7 @@
     },
     {
       "path": "src/api/voice.ts",
-      "sha256": "bf790afc685bda360dede2d17761afd244101285710860ac1629376f77cbd623"
+      "sha256": "c9912e00ce3c579c7bd5c76aac6bb58cd0802013cb7d56cf438311b7596abc15"
     },
     {
       "path": "src/auth/index.ts",
@@ -72,7 +72,7 @@
     },
     {
       "path": "src/http/client.ts",
-      "sha256": "6e389d5c14fb5845365972b6776af185d8af8eb8da7bb398e59be6c29e394ddf"
+      "sha256": "f1ea217a297c06829738cc98bb177cd4427b0e5c647dab6accf2047134ce9765"
     },
     {
       "path": "src/http/index.ts",
@@ -92,11 +92,11 @@
     },
     {
       "path": "src/types/field-error.ts",
-      "sha256": "df70e331e6bff0817bc35428286fa8de5d7274ab83a6c60d7184759bf680a088"
+      "sha256": "7688827a804d5c888fdf626b89e3356832f858e24f0657069b6b842a31ae6907"
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "b0f9a91758c95c933572dfdfc5cbfcc90f62a856df1d6febeef7b088c70fb4de"
+      "sha256": "3144afe71f86fea347d0ece8a1b20f42eabf241aa375ae841ce3e51f98006043"
     },
     {
       "path": "src/types/media-access.ts",
@@ -116,7 +116,7 @@
     },
     {
       "path": "src/types/media-resource.ts",
-      "sha256": "a142953a62cfcf7ef7446b2e2e368713d221cdc8f98ecef4074aca4dcaf1df66"
+      "sha256": "0abecb59a01e256d720b6b8fba1fc280f89416f66d6691dfc988eb53b5703f59"
     },
     {
       "path": "src/types/media-source.ts",
@@ -128,7 +128,7 @@
     },
     {
       "path": "src/types/problem-detail.ts",
-      "sha256": "deca621176487754cbfa2012aa3eab046131ced5829ddf7cff64de692f8bcb0e"
+      "sha256": "c41fdf6433e1167d2fb1f3ac38fd13eb77178f4c0633c9e27824f1e1687ee4f6"
     },
     {
       "path": "src/types/sdk-work-api-response.ts",
@@ -175,6 +175,10 @@
       "sha256": "7aea471f0ef1d68678aab2dc11aad9668706fa04801f5f2210dc79af0af687f1"
     },
     {
+      "path": "src/types/voice-clone-consent.ts",
+      "sha256": "51c1e9981be54df985ce98ca27c31fef160b0126b9732afad23b25f95d771b8f"
+    },
+    {
       "path": "src/types/voice-music-create-command.ts",
       "sha256": "2958fb8172ea497c69de1ede400eb99fe3548ece25aea74d8b0ebfabab5bfdc2"
     },
@@ -184,7 +188,7 @@
     },
     {
       "path": "src/types/voice-operation-type.ts",
-      "sha256": "b4d5e73a1aabf61136c38a4260a9f66de14e68588c6730075f062ed5b91d8fd3"
+      "sha256": "434c1ca8c91a085a90312fbab43b315e229f1d4c657ff6f39ff4efa2b0e882e3"
     },
     {
       "path": "src/types/voice-provider-options.ts",
@@ -208,7 +212,7 @@
     },
     {
       "path": "src/types/voice-task-reconcile-command.ts",
-      "sha256": "7e891feffc7a6e3dd59dbe1e1be4d7f5e294eafdef63012f05c025436f59aefa"
+      "sha256": "fbd174c7c380e25ae40b7e79a94b14b26e0819f09fd3c026b12d9f28f45fef7b"
     },
     {
       "path": "src/types/voice-task-status.ts",
@@ -227,8 +231,16 @@
       "sha256": "68034a4618cc42b5c9f38da7108da6e6f286a74d6e59231b1c9147c30010c015"
     },
     {
+      "path": "src/types/voice-voice-profile-create-command.ts",
+      "sha256": "f4fe5292ba5136daebd382e6dc334e06071f2960ebe5c5dd6736edb65d10c763"
+    },
+    {
+      "path": "src/types/voice-voice-profile-update-command.ts",
+      "sha256": "632a57061ce7b9002df587a7663eff75340bf3eb941326a3c8ec37db2bb4ed23"
+    },
+    {
       "path": "tsconfig.json",
-      "sha256": "7c8a6c2b00fb208ec28e1e6045194487d1b3e563d6c44cef4783fd4fe0e8ffad"
+      "sha256": "35f6f0baf03ca4245339f0a532b02c6b0c8e64d66852a2f77d38ae063b2024b8"
     }
   ],
   "scaffoldFiles": [

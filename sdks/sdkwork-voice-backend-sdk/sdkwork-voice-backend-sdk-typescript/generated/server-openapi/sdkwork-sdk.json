@@ -5,6 +5,8 @@
   "language": "typescript",
   "sdkType": "backend",
   "packageName": "sdkwork-voice-backend-sdk-generated-typescript",
+  "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+  "consumerPackageName": "@sdkwork/voice-backend-sdk",
   "generator": "@sdkwork/sdk-generator",
   "capabilities": {
     "supportsGeneratedTests": true,
@@ -26,7 +28,5 @@
     "stateRoots": [
       ".sdkwork/"
     ]
-  },
-  "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
-  "consumerPackageName": "@sdkwork/voice-backend-sdk"
+  }
 }

@@ -270,13 +270,18 @@ export function buildOpenApi(surface, routes) {
   };
 }
 
-const PROVIDER_WEBHOOK_ACCEPT_OPERATION_ID = "providerWebhooks.accept";
+const PROVIDER_WEBHOOK_OPERATION_ID = "providerWebhooks.create";
 const PROVIDER_WEBHOOK_SIGNATURE_HEADERS = ["X-Voice-Webhook-Signature"];
 
 function operationAuthMetadata(surface, route) {
-  if (route.operationId === PROVIDER_WEBHOOK_ACCEPT_OPERATION_ID) {
+  if (route.operationId === PROVIDER_WEBHOOK_OPERATION_ID) {
+    // API_SPEC §10.1 / WEB_FRAMEWORK_SPEC: a public operation that is generated
+    // into an SDK MUST materialize `security: []` plus
+    // `x-sdkwork-auth-mode: anonymous`. The Rust route keeps `RouteAuth::Public`
+    // (mirrored as `auth.mode: public` in the route manifest); `anonymous` is
+    // the wire marker that makes generated clients skip credential injection.
     return {
-      authMode: "public",
+      authMode: "anonymous",
       providerWebhookSignature: true,
       security: [],
       rateLimitTier: "openApiDefault",
@@ -295,7 +300,7 @@ function operationAuthMetadata(surface, route) {
 
 function routeAuthManifest(surface, route) {
   const operationAuth = operationAuthMetadata(surface, route);
-  if (route.operationId === PROVIDER_WEBHOOK_ACCEPT_OPERATION_ID) {
+  if (route.operationId === PROVIDER_WEBHOOK_OPERATION_ID) {
     return {
       rateLimitTier: operationAuth.rateLimitTier,
       idempotent: operationAuth.idempotent,
@@ -320,13 +325,17 @@ function routeAuthManifest(surface, route) {
 
 function buildOperation(surface, route) {
   const operationAuth = operationAuthMetadata(surface, route);
+  const successStatus = successStatusForRoute(route);
   const operation = {
     tags: [route.tag],
     summary: `${toTitle(route.operationId)}.`,
     operationId: route.operationId,
     parameters: extractPathParameters(route.path),
     responses: {
-      200: jsonResponse("Success", voiceSuccessResponseSchemaRef(route)),
+      [successStatus]:
+        successStatus === 204
+          ? { description: "Success" }
+          : jsonResponse("Success", voiceSuccessResponseSchemaRef(route)),
       400: problemResponse("Bad request"),
       401: problemResponse("Unauthorized"),
       403: problemResponse("Forbidden"),
@@ -360,6 +369,17 @@ function buildOperation(surface, route) {
 
   if (operationAuth.idempotent) {
     operation["x-sdkwork-idempotent"] = true;
+    // API pattern rule: an operation marked idempotent must publish a required
+    // `Idempotency-Key` header parameter, otherwise retries cannot be
+    // deduplicated and `check-api-operation-patterns` rejects the operation.
+    operation.parameters.push({
+      name: "Idempotency-Key",
+      in: "header",
+      required: true,
+      schema: { type: "string", minLength: 1, maxLength: 128 },
+      description:
+        "Client-generated idempotency key; a retry with the same key is deduplicated by the server.",
+    });
   }
 
   if (usesJsonBody(route.method)) {
@@ -460,7 +480,50 @@ function buildSchemas() {
         voiceId: { type: "string", maxLength: 128 },
         providerCode: { type: "string", maxLength: 64 },
         sampleMedia: { $ref: "#/components/schemas/MediaResource" },
+        samples: {
+          type: "array",
+          minItems: 1,
+          maxItems: 5,
+          items: { $ref: "#/components/schemas/MediaResource" },
+          description:
+            "Reference audio samples for a cloned voice (3-30 seconds of clean speech each). Supplying this field starts a voice-clone task; the profile stays `training` until the provider returns its voice id.",
+        },
+        consent: { $ref: "#/components/schemas/VoiceCloneConsent" },
         durationSeconds: { type: "number", minimum: 0 },
+      },
+    },
+    VoiceCloneConsent: {
+      type: "object",
+      additionalProperties: false,
+      required: ["accepted", "signerName", "statement"],
+      description:
+        "Speaker consent captured before a voice is cloned. The signer attests that the reference audio is their own voice or that they are authorized to clone it.",
+      properties: {
+        accepted: {
+          type: "boolean",
+          description: "Must be true; a clone request without accepted consent is rejected.",
+        },
+        signerName: {
+          type: "string",
+          minLength: 1,
+          maxLength: 128,
+          description: "Legal name of the person granting consent.",
+        },
+        statement: {
+          type: "string",
+          minLength: 1,
+          maxLength: 512,
+          description: "Verbatim consent statement the signer accepted.",
+        },
+        evidence: {
+          $ref: "#/components/schemas/MediaResource",
+          description: "Optional signed consent document or recording stored with the profile.",
+        },
+        acceptedAt: {
+          type: "string",
+          format: "date-time",
+          description: "When the signer accepted; defaults to the clone request time.",
+        },
       },
     },
     VoiceVoiceProfileUpdateCommand: {
@@ -480,6 +543,7 @@ function buildSchemas() {
         "translation",
         "sound_effect",
         "music",
+        "voice_clone",
         "realtime_session",
         "realtime_client_secret",
         "realtime_call",
@@ -911,6 +975,24 @@ function isListOperation(route) {
   return route.method === "get" && route.operationId.endsWith(".list");
 }
 
+/**
+ * Success status for a route. The runtime resolves the same rule in
+ * `sdkwork-routes-voice-http-auth/src/response.rs`: a create answers `201` and
+ * a delete answers `204` with no body, everything else answers `200`. Keeping
+ * the rule here (instead of defaulting every route to `200`) is what stops a
+ * regeneration from rewriting the committed `201`/`204` declarations.
+ */
+function successStatusForRoute(route) {
+  if (route.method === "delete") {
+    return 204;
+  }
+  const action = String(route.operationId || "").split(".").pop() || "";
+  if (route.method === "post" && action === "create") {
+    return 201;
+  }
+  return 200;
+}
+
 function routePackageForSurface(surface) {
   return `sdkwork-routes-voice-${surface.routeSurface}`;
 }
@@ -954,3 +1036,4 @@ function escapeRegExp(value) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
+

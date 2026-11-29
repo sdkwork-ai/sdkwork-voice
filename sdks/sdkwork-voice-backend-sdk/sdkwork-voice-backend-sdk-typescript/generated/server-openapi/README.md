@@ -27,14 +27,38 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const params = {
-  page: 1,
-  page_size: 2,
-  cursor: 'cursor',
-  sort: 'sort',
-  q: 'q',
+const providerCode = 'providerCode';
+const body = {
+  mediaResource: {
+    id: 'id',
+    kind: 'image',
+    source: 'drive',
+    url: 'url',
+    publicUrl: 'publicUrl',
+    uri: 'uri',
+    objectBlobId: 'objectBlobId',
+    fileName: 'fileName',
+    mimeType: 'mimeType',
+    sizeBytes: 'sizeBytes',
+    checksum: {},
+    width: 1,
+    height: 1,
+    durationSeconds: 1,
+    altText: 'altText',
+    title: 'title',
+    poster: {},
+    thumbnails: [],
+    variants: [],
+    access: {},
+    ai: {},
+    metadata: {},
+  },
 };
-const result = await client.voice.providerRoutes.list(params);
+const idempotencyKey = 'Idempotency-Key';
+const params = {
+  idempotencyKey,
+};
+const result = await client.voice.providerWebhooks.create(providerCode, body, params);
 ```
 
 ## Authentication
@@ -68,15 +92,39 @@ const client = new SdkworkBackendClient({
 ### voice
 
 ```typescript
-// Provider Routes list.
-const params = {
-  page: 1,
-  page_size: 2,
-  cursor: 'cursor',
-  sort: 'sort',
-  q: 'q',
+// Provider Webhooks create.
+const providerCode = 'providerCode';
+const body = {
+  mediaResource: {
+    id: 'id',
+    kind: 'image',
+    source: 'drive',
+    url: 'url',
+    publicUrl: 'publicUrl',
+    uri: 'uri',
+    objectBlobId: 'objectBlobId',
+    fileName: 'fileName',
+    mimeType: 'mimeType',
+    sizeBytes: 'sizeBytes',
+    checksum: {},
+    width: 1,
+    height: 1,
+    durationSeconds: 1,
+    altText: 'altText',
+    title: 'title',
+    poster: {},
+    thumbnails: [],
+    variants: [],
+    access: {},
+    ai: {},
+    metadata: {},
+  },
 };
-const result = await client.voice.providerRoutes.list(params);
+const idempotencyKey = 'Idempotency-Key';
+const params = {
+  idempotencyKey,
+};
+const result = await client.voice.providerWebhooks.create(providerCode, body, params);
 ```
 
 ## Error Handling
@@ -85,14 +133,38 @@ const result = await client.voice.providerRoutes.list(params);
 import { SdkworkBackendClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/voice-backend-sdk';
 
 try {
-  const params = {
-    page: 1,
-    page_size: 2,
-    cursor: 'cursor',
-    sort: 'sort',
-    q: 'q',
+  const providerCode = 'providerCode';
+  const body = {
+    mediaResource: {
+      id: 'id',
+      kind: 'image',
+      source: 'drive',
+      url: 'url',
+      publicUrl: 'publicUrl',
+      uri: 'uri',
+      objectBlobId: 'objectBlobId',
+      fileName: 'fileName',
+      mimeType: 'mimeType',
+      sizeBytes: 'sizeBytes',
+      checksum: {},
+      width: 1,
+      height: 1,
+      durationSeconds: 1,
+      altText: 'altText',
+      title: 'title',
+      poster: {},
+      thumbnails: [],
+      variants: [],
+      access: {},
+      ai: {},
+      metadata: {},
+    },
   };
-  const result = await client.voice.providerRoutes.list(params);
+  const idempotencyKey = 'Idempotency-Key';
+  const params = {
+    idempotencyKey,
+  };
+  const result = await client.voice.providerWebhooks.create(providerCode, body, params);
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);
@@ -112,6 +184,8 @@ This SDK includes cross-platform publish scripts in `bin/`:
 - `bin/publish-core.mjs`
 - `bin/publish.sh`
 - `bin/publish.ps1`
+
+TypeScript check and publish commands materialize workspace dependency versions in a temporary tarball with pnpm. They reject local-only dependency protocols before npm publication and do not rewrite the source `package.json`.
 
 ### Check
 

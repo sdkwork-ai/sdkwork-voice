@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 use crate::{
     NewVoiceArtifactDriveSync, NewVoiceAudioArtifact, NewVoiceProfile, NewVoiceProviderRoute,
     NewVoiceProviderWebhookEvent, NewVoiceRequestLog, NewVoiceTask, NewVoiceTaskEvent,
-    VoiceArtifactDriveSyncListQuery, VoiceAudioArtifactListQuery, VoiceProfileListQuery,
-    VoiceProfileRecord, VoiceProfileUpdate, VoiceProviderRouteListQuery,
+    VoiceArtifactDriveSyncListQuery, VoiceAudioArtifactListQuery, VoiceProfileCloneOutcome,
+    VoiceProfileListQuery, VoiceProfileRecord, VoiceProfileUpdate, VoiceProviderRouteListQuery,
     VoiceProviderRouteUpdate, VoiceProviderWebhookEventListQuery, VoiceRequestLogListQuery,
     VoiceRuntimePorts, VoiceTaskEventListQuery, VoiceTaskListQuery, VoiceTaskProviderUpdate,
     VoiceTaskRecord, VoiceWebhookDeliveryListQuery,
@@ -45,7 +45,7 @@ pub async fn handle_voice_app_operation(
         "tasks.list" => list_voice_tasks(context, &body, false, ports).await,
         "tasks.retrieve" => {
             let task_id = parse_task_id(&path_params)?;
-            retrieve_voice_task(context, task_id, ports).await
+            retrieve_voice_task(context, task_id, false, ports).await
         }
         "tasks.cancel" => {
             let task_id = parse_task_id(&path_params)?;
@@ -114,7 +114,7 @@ pub async fn handle_voice_backend_operation(
         "tasks.list" => list_voice_tasks(context, &body, true, ports).await,
         "tasks.retrieve" => {
             let task_id = parse_task_id(&path_params)?;
-            retrieve_voice_task(context, task_id, ports).await
+            retrieve_voice_task(context, task_id, true, ports).await
         }
         "tasks.cancel" => {
             let task_id = parse_task_id(&path_params)?;
@@ -458,7 +458,17 @@ async fn list_voice_tasks(
         .await?;
 
     Ok(list_payload(
-        page_result.items.iter().map(task_to_json).collect(),
+        page_result
+            .items
+            .iter()
+            .map(|task| {
+                if admin {
+                    task_to_backend_json(task)
+                } else {
+                    task_to_json(task)
+                }
+            })
+            .collect(),
         page,
         page_size,
         page_result.has_more,
@@ -468,6 +478,7 @@ async fn list_voice_tasks(
 async fn retrieve_voice_task(
     context: &VoiceRuntimeContext,
     task_id: i64,
+    admin: bool,
     ports: &VoiceRuntimePorts<'_>,
 ) -> Result<Value, VoiceServiceError> {
     let tenant_id = parse_i64(&context.tenant_id);
@@ -476,7 +487,12 @@ async fn retrieve_voice_task(
         .get_task_by_id(tenant_id, task_id)
         .await?
         .ok_or_else(|| VoiceServiceError::not_found("voice task not found"))?;
-    Ok(json!({ "item": task_to_json(&task) }))
+    let payload = if admin {
+        task_to_backend_json(&task)
+    } else {
+        task_to_json(&task)
+    };
+    Ok(json!({ "item": payload }))
 }
 
 async fn cancel_voice_task(
@@ -630,6 +646,47 @@ async fn apply_task_provider_result(
             completed_at,
         })
         .await?;
+
+    // A `voice_clone` task provisions a voice profile: the provider answers one
+    // voice id and that id is the profile's synthesizable voice. Promoting the
+    // profile here (rather than in the worker) keeps the worker vendor-agnostic
+    // and makes the state transition atomic with the task transition.
+    if current.operation_type == "voice_clone" {
+        if let Some(profile_id) = clone_profile_id(&current.request_json) {
+            let succeeded = status == VoiceTaskStatus::Succeeded.as_storage_value();
+            let failed = status == VoiceTaskStatus::Failed.as_storage_value();
+            let profile_status = if succeeded {
+                "ready"
+            } else if failed {
+                "failed"
+            } else {
+                "training"
+            };
+            let voice_id = provider_response
+                .as_ref()
+                .and_then(|value| string_field(value, &["voice_id", "voiceId"]))
+                .or_else(|| {
+                    result_json
+                        .as_ref()
+                        .and_then(|value| string_field(value, &["voiceId", "voice_id"]))
+                });
+            ports
+                .repository
+                .complete_voice_clone(VoiceProfileCloneOutcome {
+                    id: profile_id,
+                    tenant_id,
+                    voice_id,
+                    provider_code: Some(current.provider_code.clone()),
+                    status: profile_status.to_owned(),
+                    last_error: if failed {
+                        error_message.clone().or_else(|| error_code.clone())
+                    } else {
+                        None
+                    },
+                })
+                .await?;
+        }
+    }
 
     if let Some(artifacts) = provider_result
         .get("generatedArtifacts")
@@ -824,6 +881,93 @@ fn parse_profile_organization_id(context: &VoiceRuntimeContext) -> i64 {
         .unwrap_or(0)
 }
 
+/// Provider that provisions cloned voices today. The clone request may override
+/// it, but the voice-clone surface is vendor-specific (the gateway publishes the
+/// ElevenLabs instant cloning route), so the default has to be explicit.
+const CLONE_PROVIDER_CODE: &str = "elevenlabs";
+
+/// Mirrors the `samples` bound published by `VoiceVoiceProfileCreateCommand`.
+const MAX_CLONE_SAMPLES: usize = 5;
+
+/// A data-URL sample is stored twice (profile + queued task), so the accepted
+/// payload has to stay small: 12 MiB of URL text is roughly 8 MiB of audio,
+/// well above the 30-second window cloning needs.
+const MAX_CLONE_SAMPLE_URL_CHARS: usize = 12 * 1024 * 1024;
+
+fn clone_samples(body: &Value) -> Vec<Value> {
+    body.get("samples")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// Every sample must be a delivered audio resource. The provider downloads (or
+/// decodes) the resource itself, so a sample without a URL is unusable and is
+/// rejected before a clone task is created.
+fn validate_clone_samples(samples: &[Value]) -> Result<(), VoiceServiceError> {
+    if samples.len() > MAX_CLONE_SAMPLES {
+        return Err(VoiceServiceError::validation(format!(
+            "at most {MAX_CLONE_SAMPLES} voice samples are accepted"
+        )));
+    }
+    for (index, sample) in samples.iter().enumerate() {
+        let url = string_field(sample, &["url", "publicUrl", "public_url", "uri"])
+            .unwrap_or_default();
+        if url.trim().is_empty() {
+            return Err(VoiceServiceError::validation(format!(
+                "samples[{index}] must carry a url"
+            )));
+        }
+        if url.chars().count() > MAX_CLONE_SAMPLE_URL_CHARS {
+            return Err(VoiceServiceError::validation(format!(
+                "samples[{index}] exceeds the {MAX_CLONE_SAMPLE_URL_CHARS}-character limit"
+            )));
+        }
+        if let Some(mime_type) = string_field(sample, &["mimeType", "mime_type"]) {
+            if !mime_type.starts_with("audio/") {
+                return Err(VoiceServiceError::validation(format!(
+                    "samples[{index}].mimeType must be an audio type"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A clone is a legally coupled action: the speaker must have accepted the
+/// consent statement before the provider is asked to copy their voice.
+fn validate_clone_consent(consent: Option<&Value>) -> Result<(), VoiceServiceError> {
+    let consent = consent
+        .ok_or_else(|| VoiceServiceError::validation("consent is required to clone a voice"))?;
+    if !consent.get("accepted").and_then(Value::as_bool).unwrap_or(false) {
+        return Err(VoiceServiceError::validation("consent.accepted must be true"));
+    }
+    let signer = string_field(consent, &["signerName", "signer_name"]).unwrap_or_default();
+    if signer.trim().is_empty() {
+        return Err(VoiceServiceError::validation(
+            "consent.signerName is required",
+        ));
+    }
+    let statement = string_field(consent, &["statement"]).unwrap_or_default();
+    if statement.trim().is_empty() {
+        return Err(VoiceServiceError::validation(
+            "consent.statement is required",
+        ));
+    }
+    Ok(())
+}
+
+/// The profile a `voice_clone` task provisions, recorded when the task was
+/// queued. Ids are strings on the wire, so both spellings are accepted.
+fn clone_profile_id(request_json: &str) -> Option<i64> {
+    let value: Value = serde_json::from_str(request_json).ok()?;
+    match value.get("profileId")? {
+        Value::String(text) => text.parse().ok(),
+        Value::Number(number) => number.as_i64(),
+        _ => None,
+    }
+}
+
 async fn list_voice_profiles(
     context: &VoiceRuntimeContext,
     body: &Value,
@@ -882,28 +1026,100 @@ async fn create_voice_profile(
             "name must not exceed 128 characters",
         ));
     }
+    let tenant_id = parse_tenant_id(context)?;
+    let organization_id = parse_profile_organization_id(context);
+    let user_id = parse_profile_user_id(context);
+    let kind = string_field(body, &["kind"]).unwrap_or_else(|| "cloned".to_owned());
+    let samples = clone_samples(body);
+    if !samples.is_empty() && kind != "cloned" {
+        return Err(VoiceServiceError::validation(
+            "samples require kind=cloned; a preset or uploaded profile is metadata only",
+        ));
+    }
+    let consent = body.get("consent").cloned();
+    let clone_requested = kind == "cloned" && !samples.is_empty();
+    if clone_requested {
+        validate_clone_consent(consent.as_ref())?;
+        validate_clone_samples(&samples)?;
+    }
+    let description = string_field(body, &["description"]);
     let sample_media = body
         .get("sampleMedia")
         .or_else(|| body.get("sample_media"))
         .cloned()
+        .or_else(|| samples.first().cloned())
         .unwrap_or_else(|| json!({ "source": "none" }));
+    let provider_code = string_field(body, &["providerCode", "provider_code"])
+        .unwrap_or_else(|| CLONE_PROVIDER_CODE.to_owned());
+    let profile_id = next_voice_id();
+    let clone_task_id = if clone_requested {
+        let request_json = json!({
+            "profileId": profile_id.to_string(),
+            "name": trimmed_name,
+            "description": description,
+            "providerCode": provider_code,
+            "samples": samples,
+        })
+        .to_string();
+        let task = ports
+            .repository
+            .insert_task(NewVoiceTask {
+                id: next_voice_id(),
+                task_no: format!("vt-{}", sdkwork_utils_rust::uuid()),
+                tenant_id,
+                organization_id,
+                user_id,
+                operation_type: "voice_clone".to_owned(),
+                provider_code: provider_code.clone(),
+                provider_route_id: None,
+                model: None,
+                idempotency_key: None,
+                request_json,
+                normalized_options_json: None,
+            })
+            .await?;
+        ports
+            .repository
+            .insert_task_event(NewVoiceTaskEvent {
+                id: next_voice_id(),
+                event_no: format!("ve-{}", sdkwork_utils_rust::uuid()),
+                task_id: task.id,
+                event_type: "voice.task.created".to_owned(),
+                from_status: None,
+                to_status: Some(VoiceTaskStatus::Queued.as_storage_value().to_owned()),
+                payload_json: json!({ "operationId": "voiceProfiles.create", "profileId": profile_id.to_string() })
+                    .to_string(),
+                received_at: format_datetime(now(), None),
+            })
+            .await?;
+        Some(task.id)
+    } else {
+        None
+    };
+    let status = if clone_requested {
+        "training".to_owned()
+    } else {
+        string_field(body, &["status"]).unwrap_or_else(|| "ready".to_owned())
+    };
     let profile = ports
         .repository
         .insert_voice_profile(NewVoiceProfile {
-            id: next_voice_id(),
+            id: profile_id,
             profile_no: format!("vp-{}", sdkwork_utils_rust::uuid()),
-            tenant_id: parse_tenant_id(context)?,
-            organization_id: parse_profile_organization_id(context),
-            user_id: parse_profile_user_id(context),
+            tenant_id,
+            organization_id,
+            user_id,
             name: trimmed_name.to_owned(),
-            description: string_field(body, &["description"]),
-            kind: string_field(body, &["kind"]).unwrap_or_else(|| "cloned".to_owned()),
-            status: string_field(body, &["status"]).unwrap_or_else(|| "ready".to_owned()),
+            description,
+            kind,
+            status,
             voice_id: string_field(body, &["voiceId", "voice_id"]),
-            provider_code: string_field(body, &["providerCode", "provider_code"]),
+            provider_code: Some(provider_code),
             sample_media_json: sample_media.to_string(),
             duration_seconds: i64_field(body, &["durationSeconds", "duration_seconds"])
                 .map(|value| value as i32),
+            consent_json: consent.as_ref().map(|value| value.to_string()),
+            clone_task_id,
         })
         .await?;
     Ok(json!({ "item": voice_profile_to_json(&profile) }))
@@ -1534,6 +1750,19 @@ pub fn task_to_json(task: &VoiceTaskRecord) -> Value {
     })
 }
 
+/// Backend/admin task projection. It is the app projection plus the raw request
+/// payload, which the generation worker needs in order to replay the provider
+/// call (`requestJson` carries the normalized command, including clone samples).
+/// The app surface never exposes it: the payload can contain reference audio and
+/// consent data.
+fn task_to_backend_json(task: &VoiceTaskRecord) -> Value {
+    let mut value = task_to_json(task);
+    if let Value::Object(map) = &mut value {
+        map.insert("requestJson".to_owned(), Value::String(task.request_json.clone()));
+    }
+    value
+}
+
 fn task_event_to_json(event: &crate::VoiceTaskEventRecord) -> Value {
     json!({
         "id": event.id.to_string(),
@@ -1599,6 +1828,12 @@ fn voice_profile_to_json(profile: &VoiceProfileRecord) -> Value {
         "providerCode": profile.provider_code,
         "sampleMedia": serde_json::from_str::<Value>(&profile.sample_media_json)
             .unwrap_or(Value::Object(Default::default())),
+        "consent": profile
+            .consent_json
+            .as_deref()
+            .and_then(|value| serde_json::from_str::<Value>(value).ok()),
+        "cloneTaskId": profile.clone_task_id.map(|value| value.to_string()),
+        "lastError": profile.last_error,
         "durationSeconds": profile.duration_seconds,
         "createdAt": profile.created_at,
         "updatedAt": profile.updated_at,
@@ -1664,4 +1899,33 @@ fn request_log_to_json(log: &crate::VoiceRequestLogRecord) -> Value {
         "latencyMs": log.latency_ms,
         "createdAt": log.created_at,
     })
+}
+
+#[cfg(test)]
+mod voice_clone_tests {
+    use super::*;
+
+    #[test]
+    fn clone_requires_an_accepted_consent() {
+        assert!(validate_clone_consent(None).is_err());
+        assert!(validate_clone_consent(Some(&json!({ "accepted": false, "signerName": "A", "statement": "S" }))).is_err());
+        assert!(validate_clone_consent(Some(&json!({ "accepted": true, "signerName": "", "statement": "S" }))).is_err());
+        assert!(validate_clone_consent(Some(&json!({ "accepted": true, "signerName": "A", "statement": "" }))).is_err());
+        assert!(validate_clone_consent(Some(&json!({ "accepted": true, "signerName": "A", "statement": "S" }))).is_ok());
+    }
+
+    #[test]
+    fn clone_samples_must_carry_audio_urls() {
+        assert!(validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url" })]).is_err());
+        assert!(validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url", "url": "data:audio/webm;base64,AA==", "mimeType": "video/mp4" })]).is_err());
+        assert!(validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url", "url": "data:audio/webm;base64,AA==", "mimeType": "audio/webm" })]).is_ok());
+    }
+
+    #[test]
+    fn clone_task_request_resolves_the_profile_it_provisions() {
+        assert_eq!(42, clone_profile_id(r#"{"profileId":"42"}"#).unwrap());
+        assert_eq!(43, clone_profile_id(r#"{"profileId":43}"#).unwrap());
+        assert!(clone_profile_id(r#"{"profileId":"not-an-id"}"#).is_none());
+        assert!(clone_profile_id("not json").is_none());
+    }
 }

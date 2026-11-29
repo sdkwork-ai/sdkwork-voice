@@ -6,7 +6,7 @@ use sdkwork_voice_service::{
     NewVoiceProviderWebhookEvent, NewVoiceRequestLog, NewVoiceTask, NewVoiceTaskEvent,
     VoiceArtifactDriveSyncListPage, VoiceArtifactDriveSyncListQuery, VoiceArtifactDriveSyncRecord,
     VoiceArtifactDriveSyncUploadUpdate, VoiceAudioArtifactListPage, VoiceAudioArtifactListQuery,
-    VoiceAudioArtifactRecord, VoiceProfileListPage, VoiceProfileListQuery, VoiceProfileRecord,
+    VoiceAudioArtifactRecord, VoiceProfileCloneOutcome, VoiceProfileListPage, VoiceProfileListQuery, VoiceProfileRecord,
     VoiceProfileUpdate, VoiceProviderRouteListPage, VoiceProviderRouteListQuery,
     VoiceProviderRouteRecord, VoiceProviderRouteUpdate, VoiceProviderWebhookEventListPage,
     VoiceProviderWebhookEventListQuery, VoiceProviderWebhookEventRecord, VoiceRepositoryPort,
@@ -544,11 +544,12 @@ impl VoiceRepositoryPort for SqlVoiceStore {
             "INSERT INTO voice_profile (
                 id, profile_no, tenant_id, organization_id, user_id,
                 name, description, kind, status, voice_id, provider_code,
-                sample_media_json, duration_seconds, created_at, updated_at
+                sample_media_json, duration_seconds, consent_json, clone_task_id,
+                created_at, updated_at
              ) VALUES (
                 $1, $2, $3, $4, $5,
                 $6, $7, $8, $9, $10, $11,
-                $12, $13, $14, $14
+                $12, $13, $14, $15, $16, $16
              )",
         )
         .bind(profile.id)
@@ -564,6 +565,8 @@ impl VoiceRepositoryPort for SqlVoiceStore {
         .bind(profile.provider_code.as_deref())
         .bind(&profile.sample_media_json)
         .bind(profile.duration_seconds)
+        .bind(profile.consent_json.as_deref())
+        .bind(profile.clone_task_id)
         .bind(&created_at)
         .execute(&self.pool)
         .await
@@ -648,6 +651,38 @@ impl VoiceRepositoryPort for SqlVoiceStore {
         self.get_voice_profile_by_id(0, 0, update.id)
             .await?
             .ok_or_else(|| VoiceServiceError::storage("updated voice profile not found"))
+    }
+
+    async fn complete_voice_clone(
+        &self,
+        outcome: VoiceProfileCloneOutcome,
+    ) -> Result<VoiceProfileRecord, VoiceServiceError> {
+        let updated_at = now_text();
+        let result = sqlx::query(
+            "UPDATE voice_profile
+             SET status=$3, voice_id=COALESCE($4, voice_id), provider_code=COALESCE($5, provider_code),
+                 last_error=$6, updated_at=$7, version=version+1
+             WHERE id=$1 AND tenant_id=$2 AND deleted=FALSE",
+        )
+        .bind(outcome.id)
+        .bind(outcome.tenant_id)
+        .bind(&outcome.status)
+        .bind(outcome.voice_id.as_deref())
+        .bind(outcome.provider_code.as_deref())
+        .bind(outcome.last_error.as_deref())
+        .bind(&updated_at)
+        .execute(&self.pool)
+        .await
+        .map_err(store_error("failed to complete voice clone"))?;
+        // The final read is unscoped so the caller gets the provisioned row, so
+        // the tenant guard has to be enforced here: a reconcile that names
+        // another tenant must fail, not return the untouched profile.
+        if result.rows_affected() == 0 {
+            return Err(VoiceServiceError::not_found("voice profile not found"));
+        }
+        self.get_voice_profile_by_id(0, 0, outcome.id)
+            .await?
+            .ok_or_else(|| VoiceServiceError::not_found("voice profile not found"))
     }
 
     async fn delete_voice_profile(
@@ -1208,7 +1243,7 @@ const AUDIO_ARTIFACT_SELECT_BY_TASK_INDEX_SQL: &str = "
 const VOICE_PROFILE_SELECT_SQL: &str = "
     SELECT id, profile_no, tenant_id, organization_id, user_id,
            name, description, kind, status, voice_id, provider_code,
-           sample_media_json, duration_seconds,
+           sample_media_json, duration_seconds, consent_json, clone_task_id, last_error,
            CAST(created_at AS TEXT) AS created_at, CAST(updated_at AS TEXT) AS updated_at
     FROM voice_profile
     WHERE id=$1 AND deleted=FALSE
@@ -1217,7 +1252,7 @@ const VOICE_PROFILE_SELECT_SQL: &str = "
 const VOICE_PROFILE_SELECT_BY_SCOPE_SQL: &str = "
     SELECT id, profile_no, tenant_id, organization_id, user_id,
            name, description, kind, status, voice_id, provider_code,
-           sample_media_json, duration_seconds,
+           sample_media_json, duration_seconds, consent_json, clone_task_id, last_error,
            CAST(created_at AS TEXT) AS created_at, CAST(updated_at AS TEXT) AS updated_at
     FROM voice_profile
     WHERE id=$1 AND tenant_id=$2 AND user_id=$3 AND deleted=FALSE
@@ -1226,7 +1261,7 @@ const VOICE_PROFILE_SELECT_BY_SCOPE_SQL: &str = "
 const VOICE_PROFILE_LIST_SQL: &str = "
     SELECT id, profile_no, tenant_id, organization_id, user_id,
            name, description, kind, status, voice_id, provider_code,
-           sample_media_json, duration_seconds,
+           sample_media_json, duration_seconds, consent_json, clone_task_id, last_error,
            CAST(created_at AS TEXT) AS created_at, CAST(updated_at AS TEXT) AS updated_at
     FROM voice_profile
     WHERE tenant_id = $1 AND user_id = $2 AND deleted = FALSE
@@ -1400,6 +1435,9 @@ fn map_voice_profile_row(
         provider_code: row.get("provider_code"),
         sample_media_json: row.get("sample_media_json"),
         duration_seconds: row.get("duration_seconds"),
+        consent_json: row.get("consent_json"),
+        clone_task_id: row.get("clone_task_id"),
+        last_error: row.get("last_error"),
         created_at: row.get("created_at"),
         updated_at: row.get("updated_at"),
     })

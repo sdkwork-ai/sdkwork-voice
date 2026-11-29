@@ -83,9 +83,39 @@ async function delay(ms: number): Promise<void> {
   });
 }
 
+/**
+ * Ready cloned voice profiles as speech options. The option id is the provider
+ * voice id (`voiceId`), which is exactly what `speech.create.voice` expects, so
+ * selecting a cloned voice in the UI synthesizes in that voice.
+ */
+async function listClonedVoiceOptions(
+  client: SdkworkAppClient,
+): Promise<VoiceAudioAssetOption[]> {
+  const page = await client.voice.voiceProfiles.list({ pageSize: 50 });
+  const items = Array.isArray(page.items)
+    ? (page.items as unknown as Array<Record<string, unknown>>)
+    : [];
+  return items
+    .filter(
+      (item) => item.status === 'ready' && typeof item.voiceId === 'string' && item.voiceId,
+    )
+    .map((item) => ({
+      id: String(item.voiceId),
+      name: String(item.name ?? ''),
+      description: String(item.description ?? ''),
+    }));
+}
+
 class VoiceSpeechService {
   async listVoiceOptions(): Promise<VoiceAudioAssetOption[]> {
-    return listVoiceAudioAssetOptions(resolveVoiceAppClient());
+    const client = resolveVoiceAppClient();
+    const [assets, cloned] = await Promise.all([
+      listVoiceAudioAssetOptions(client),
+      listClonedVoiceOptions(client),
+    ]);
+    // Cloned voices come first: a voice the user just provisioned should not be
+    // buried under the asset catalog.
+    return [...cloned, ...assets];
   }
 
   async generate(input: VoiceSpeechGenerateInput): Promise<Record<string, unknown>> {

@@ -2,6 +2,7 @@
   "name": "sdkwork-voice-backend-sdk-generated-typescript",
   "version": "1.0.0",
   "private": true,
+  "sdkworkRole": "transport",
   "description": "Generator-owned TypeScript transport SDK for sdkwork-voice-backend-sdk.",
   "author": "SDKWork Team",
   "license": "MIT",
@@ -25,7 +26,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@sdkwork/sdk-common": "^1.0.5"
+    "@sdkwork/sdk-common": "^1.0.5",
+    "@sdkwork/utils": "^0.11.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -37,6 +39,5 @@
     "api",
     "backend",
     "sdkwork"
-  ],
-  "sdkworkRole": "transport"
+  ]
 }

@@ -4,6 +4,23 @@ import { useTranslation, I18nextProvider, Trans } from 'react-i18next';
 import i18n from './i18n';
 import { cn } from 'sdkwork-voice-pc-commons';
 import { voiceMarketService, VoiceConfig, isVoiceMarketPilotEnabled, voiceMarketPilotBannerMessage, voiceMarketUnavailableMessage } from './services/voiceMarketService';
+import {
+  createVoiceCloneProfile,
+  isVoiceCloneAvailable,
+  retrieveVoiceCloneProfile,
+  type VoiceCloneProfile,
+} from './services/voiceMarketSdk';
+
+const CLONE_POLL_INTERVAL_MS = 2_000;
+const CLONE_POLL_TIMEOUT_MS = 120_000;
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('failed to read the audio sample'));
+    reader.readAsDataURL(blob);
+  });
+}
 
 export interface Voice {
   id: string;
@@ -30,65 +47,124 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
   const [searchQuery, setSearchQuery] = useState('');
   const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
   const pilotEnabled = isVoiceMarketPilotEnabled();
+  // The clone entry point runs the offline demo clone in pilot mode and the
+  // real voice-clone flow whenever a voice app SDK client is configured, so a
+  // production build keeps the clone capability instead of hiding it.
+  const cloneAvailable = isVoiceCloneAvailable();
   
   // Clone Voice State
   const [cloneStep, setCloneStep] = useState<'info' | 'method' | 'record' | 'upload' | 'training' | 'success'>('info');
   const [cloneName, setCloneName] = useState('');
   const [cloneDesc, setCloneDesc] = useState('');
+  const [cloneSigner, setCloneSigner] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
   const [audioReady, setAudioReady] = useState(false);
+  const [cloneError, setCloneError] = useState<string | null>(null);
+  const [sampleBlob, setSampleBlob] = useState<Blob | null>(null);
   const timerRef = useRef<number | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current);
       }
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
       previewAudioRef.current?.pause();
     };
   }, []);
 
   const handleStartClone = () => {
-    if (!pilotEnabled) {
-      return;
-    }
     setIsCloneModalOpen(true);
     setCloneStep('info');
     setCloneName('');
     setCloneDesc('');
+    setCloneSigner('');
     setConsentChecked(false);
     setAudioReady(false);
+    setSampleBlob(null);
+    setCloneError(null);
     setRecordTime(0);
   };
 
   const handleCloseClone = () => {
     if (cloneStep === 'training') return;
     setIsCloneModalOpen(false);
+    stopMediaStream();
   };
 
-  const handleStartRecording = () => {
-    setIsRecording(true);
-    setRecordTime(0);
-    setAudioReady(false);
-    timerRef.current = window.setInterval(() => {
-      setRecordTime(prev => prev + 1);
-    }, 1000);
+  const stopMediaStream = () => {
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+    recorderRef.current = null;
+  };
+
+  const handleStartRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setCloneError(t('clone.recordUnsupported'));
+      return;
+    }
+    try {
+      setCloneError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      recordedChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
+        }
+      };
+      recorder.onstop = () => {
+        const mimeType = recorder.mimeType || 'audio/webm';
+        const blob = new Blob(recordedChunksRef.current, { type: mimeType });
+        setSampleBlob(blob);
+        setAudioReady(blob.size > 0);
+        stopMediaStream();
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+      setRecordTime(0);
+      setAudioReady(false);
+      setSampleBlob(null);
+      timerRef.current = window.setInterval(() => {
+        setRecordTime(prev => prev + 1);
+      }, 1000);
+    } catch (error) {
+      setCloneError(error instanceof Error ? error.message : t('clone.micDenied'));
+    }
   };
 
   const handleStopRecording = () => {
     setIsRecording(false);
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
+      timerRef.current = null;
     }
-    setAudioReady(true);
+    recorderRef.current?.stop();
   };
 
   const handleRerecord = () => {
     setAudioReady(false);
+    setSampleBlob(null);
     setRecordTime(0);
+    setCloneError(null);
+  };
+
+  const handleSampleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    setSampleBlob(file);
+    setAudioReady(true);
+    setCloneError(null);
   };
 
   const formatTime = (secs: number) => {
@@ -108,29 +184,90 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
     void audio.play().catch(() => undefined);
   };
 
-  const submitTraining = () => {
+  const waitForCloneReady = async (profileId: string): Promise<VoiceCloneProfile> => {
+    const deadline = Date.now() + CLONE_POLL_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      const profile = await retrieveVoiceCloneProfile(profileId);
+      if (profile.status === 'ready') {
+        return profile;
+      }
+      if (profile.status === 'failed') {
+        throw new Error(profile.lastError || t('clone.failed'));
+      }
+      await new Promise((resolve) => {
+        window.setTimeout(resolve, CLONE_POLL_INTERVAL_MS);
+      });
+    }
+    throw new Error(t('clone.failed'));
+  };
+
+  const submitTraining = async () => {
+    if (pilotEnabled) {
+      // Pilot mode is the offline demo surface: keep the simulated clone so the
+      // market stays usable without a configured voice backend.
+      setCloneStep('training');
+      window.setTimeout(() => {
+        setCloneStep('success');
+        window.setTimeout(() => {
+          setIsCloneModalOpen(false);
+          setMyVoices(prev => [
+            ...prev,
+            {
+              id: `voice-my-${Date.now()}`,
+              name: cloneName || t('default.customVoice'),
+              description: cloneDesc || t('default.newCloneDesc'),
+              categoryId: 'custom',
+              iconName: 'User',
+              color: 'bg-indigo-500',
+              author: t('default.me'),
+              users: '1'
+            }
+          ]);
+          if (onCreateVoice) onCreateVoice();
+        }, 2000);
+      }, 3000);
+      return;
+    }
+
+    setCloneError(null);
+    if (!sampleBlob) {
+      setCloneError(t('clone.failed'));
+      return;
+    }
     setCloneStep('training');
-    setTimeout(() => {
+    try {
+      const audioDataUrl = await blobToDataUrl(sampleBlob);
+      const profile = await createVoiceCloneProfile({
+        name: cloneName.trim() || t('default.customVoice'),
+        description: cloneDesc.trim() || undefined,
+        signerName: cloneSigner.trim(),
+        audioDataUrl,
+        mimeType: sampleBlob.type || 'audio/webm',
+        durationSeconds: recordTime,
+      });
+      const ready = await waitForCloneReady(profile.id);
+      setMyVoices(prev => [
+        {
+          id: ready.id,
+          name: ready.name || cloneName || t('default.customVoice'),
+          description: ready.description || cloneDesc || t('default.newCloneDesc'),
+          categoryId: 'custom',
+          iconName: 'User',
+          color: 'bg-indigo-500',
+          author: t('default.me'),
+          users: '1',
+        },
+        ...prev,
+      ]);
       setCloneStep('success');
-      setTimeout(() => {
+      window.setTimeout(() => {
         setIsCloneModalOpen(false);
-        // Mock add to my voices
-        setMyVoices(prev => [
-          ...prev, 
-          {
-            id: `voice-my-${Date.now()}`,
-            name: cloneName || t('default.customVoice'),
-            description: cloneDesc || t('default.newCloneDesc'),
-            categoryId: 'custom',
-            iconName: 'User',
-            color: 'bg-indigo-500',
-            author: t('default.me'),
-            users: '1'
-          }
-        ]);
         if (onCreateVoice) onCreateVoice();
       }, 2000);
-    }, 3000);
+    } catch (error) {
+      setCloneError(error instanceof Error ? error.message : t('clone.failed'));
+      setCloneStep('upload');
+    }
   };
 
   const categories = [
@@ -264,7 +401,8 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
                 </div>
                 <button 
                   onClick={handleStartClone}
-                  disabled={!pilotEnabled}
+                  disabled={!cloneAvailable}
+                  title={cloneAvailable ? undefined : voiceMarketUnavailableMessage()}
                   className="flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl transition-colors text-sm font-semibold shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40"
                 >
                   <Plus size={18} />
@@ -401,6 +539,15 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
                         <p className="text-xs text-gray-400 leading-relaxed">
                           {t('clone.legalDesc')}
                         </p>
+                        <label className="text-xs font-semibold text-gray-300 mt-3">{t('clone.signerLabel')}<span className="text-red-400 ml-1">*</span></label>
+                        <input
+                          type="text"
+                          placeholder={t('clone.signerPlaceholder')}
+                          value={cloneSigner}
+                          onChange={e => setCloneSigner(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-full bg-[#18181A] border border-white/10 rounded-lg px-3 py-2 text-sm text-gray-200 outline-none focus:border-purple-500/80 transition-colors placeholder:text-gray-600"
+                        />
                         <div className="flex items-center gap-2 mt-2">
                           <input 
                             type="checkbox" 
@@ -553,8 +700,7 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
                           <Trans ns="voice" i18nKey="clone.supportedFormats" />
                         </p>
                         
-                        {/* Mock hidden file input */}
-                        <input type="file" className="hidden" accept="audio/*" onChange={() => setAudioReady(true)} id="audio-upload" />
+                        <input type="file" className="hidden" accept="audio/*" onChange={handleSampleFileSelected} id="audio-upload" />
                         <label htmlFor="audio-upload" className="mt-8 px-8 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl font-bold transition-colors cursor-pointer border border-white/5 shadow-sm inline-block z-10">
                           {t('clone.browseFiles')}
                         </label>
@@ -610,6 +756,13 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
               )}
             </div>
 
+            {/* Clone error */}
+            {cloneError && (
+              <div className="px-8 pb-3 text-sm text-red-400 flex items-center gap-2" role="alert">
+                <AlertCircle size={16} /> {cloneError}
+              </div>
+            )}
+
             {/* Footer Navigation */}
             {(cloneStep !== 'training' && cloneStep !== 'success') && (
               <div className="px-8 py-5 bg-[#1a1a1c]/80 border-t border-white/5 flex items-center justify-between shrink-0 backdrop-blur-md">
@@ -638,10 +791,10 @@ export const VoiceMarketViewComponent: React.FC<VoiceMarketViewProps> = ({ onSel
                   <button 
                     onClick={() => {
                       if (cloneStep === 'info') setCloneStep('method');
-                      else if (cloneStep === 'record' || cloneStep === 'upload') submitTraining();
+                      else if (cloneStep === 'record' || cloneStep === 'upload') void submitTraining();
                     }}
                     disabled={
-                      (cloneStep === 'info' && (!cloneName.trim() || !consentChecked)) ||
+                      (cloneStep === 'info' && (!cloneName.trim() || !cloneSigner.trim() || !consentChecked)) ||
                       (cloneStep === 'record' && !audioReady) ||
                       (cloneStep === 'upload' && !audioReady)
                     }

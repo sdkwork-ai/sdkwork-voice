@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "c6e7e09b0e21b6adc861a9c88e8b3ff14b0462367081c75ddd6334eb3d4d31ce",
+  "changeFingerprint": "581398514c5a63aeffc6767f36837f263c9ebdf89fd9d44a49e307efffe2dff8",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -62,6 +62,7 @@
           "src/types/voice-artifact-drive-sync-status.ts",
           "src/types/voice-artifact-drive-sync.ts",
           "src/types/voice-artifact.ts",
+          "src/types/voice-clone-consent.ts",
           "src/types/voice-music-create-command.ts",
           "src/types/voice-operation-command.ts",
           "src/types/voice-operation-type.ts",
@@ -154,7 +155,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -172,7 +173,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -197,7 +198,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -215,7 +216,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -236,7 +237,7 @@
     "language": "typescript",
     "sdkType": "app",
     "protocol": "http",
-    "outputPath": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+    "outputPath": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
     "packageName": "@sdkwork/voice-app-sdk"
   },
   "versioning": {
@@ -244,21 +245,21 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 59,
-    "models": 35,
+    "totalFiles": 60,
+    "models": 36,
     "apis": 1,
-    "types": 37
+    "types": 38
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 59,
+    "writtenFiles": 60,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "c6e7e09b0e21b6adc861a9c88e8b3ff14b0462367081c75ddd6334eb3d4d31ce",
+    "changeFingerprint": "581398514c5a63aeffc6767f36837f263c9ebdf89fd9d44a49e307efffe2dff8",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -302,6 +303,7 @@
         "src/types/voice-artifact-drive-sync-status.ts",
         "src/types/voice-artifact-drive-sync.ts",
         "src/types/voice-artifact.ts",
+        "src/types/voice-clone-consent.ts",
         "src/types/voice-music-create-command.ts",
         "src/types/voice-operation-command.ts",
         "src/types/voice-operation-type.ts",
@@ -378,6 +380,7 @@
             "src/types/voice-artifact-drive-sync-status.ts",
             "src/types/voice-artifact-drive-sync.ts",
             "src/types/voice-artifact.ts",
+            "src/types/voice-clone-consent.ts",
             "src/types/voice-music-create-command.ts",
             "src/types/voice-operation-command.ts",
             "src/types/voice-operation-type.ts",
@@ -457,7 +460,7 @@
           "title": "Unified package check",
           "required": true,
           "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+          "workingDirectory": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",
@@ -475,7 +478,7 @@
           "title": "Unified package build",
           "required": true,
           "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "E:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
+          "workingDirectory": "D:\\sdkwork-space\\sdkwork-voice\\sdks\\sdkwork-voice-app-sdk\\sdkwork-voice-app-sdk-typescript\\generated\\server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",

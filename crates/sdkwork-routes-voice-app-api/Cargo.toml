@@ -25,4 +25,7 @@ sdkwork-web-core.workspace = true
 tokio = { workspace = true, features = ["sync"] }
 
 [dev-dependencies]
+serde_json.workspace = true
+sdkwork-voice-generation-repository-sqlx.workspace = true
+sqlx.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }

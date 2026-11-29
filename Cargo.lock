@@ -2883,10 +2883,12 @@ dependencies = [
  "axum 0.8.9",
  "sdkwork-routes-voice-http-auth",
  "sdkwork-voice-contract",
+ "sdkwork-voice-generation-repository-sqlx",
  "sdkwork-voice-service",
  "sdkwork-web-contract",
  "sdkwork-web-core",
  "serde_json",
+ "sqlx",
  "tokio",
 ]
 
@@ -3063,6 +3065,7 @@ dependencies = [
  "sdkwork-voice-contract",
  "sdkwork-voice-database-host",
  "sdkwork-voice-service",
+ "serde_json",
  "sqlx",
  "tokio",
 ]

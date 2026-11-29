@@ -12,6 +12,7 @@ export type { SdkWorkListResponse } from './sdk-work-list-response';
 export type { SdkWorkCommandResponse } from './sdk-work-command-response';
 export type { VoiceOperationCommand } from './voice-operation-command';
 export type { VoiceVoiceProfileCreateCommand } from './voice-voice-profile-create-command';
+export type { VoiceCloneConsent } from './voice-clone-consent';
 export type { VoiceVoiceProfileUpdateCommand } from './voice-voice-profile-update-command';
 export type { VoiceOperationType } from './voice-operation-type';
 export type { VoiceTaskStatus } from './voice-task-status';

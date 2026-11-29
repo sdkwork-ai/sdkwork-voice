@@ -25,4 +25,5 @@ sdkwork-voice-service.workspace = true
 sqlx.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 tokio.workspace = true

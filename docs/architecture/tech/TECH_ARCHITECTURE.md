@@ -7,7 +7,7 @@ Specs: `ARCHITECTURE_DECISION_SPEC.md`, `DOCUMENTATION_SPEC.md`, `API_SPEC.md`, 
 
 ## 1. Architecture Overview
 
-`sdkwork-voice` is a domain platform repository for speech synthesis, transcription, translation, sound effects, music generation, provider orchestration, webhook ingestion, and Drive-backed artifact persistence.
+`sdkwork-voice` is a domain platform repository for speech synthesis, transcription, translation, sound effects, music generation, voice cloning, provider orchestration, webhook ingestion, and Drive-backed artifact persistence.
 
 Runtime layers:
 
@@ -86,6 +86,13 @@ deployments/                       deploy.yaml for standalone/cloud parity
 4. Reconcile creates `voice_audio_artifact` and `voice_artifact_drive_sync` (`pending_upload`) rows.
 5. `@sdkwork/voice-drive-sync-worker` polls `artifactDriveSync.list?sync_status=pending_upload` and calls `artifactDriveSync.retry`.
 6. When drive sync is enabled, `sdkwork-voice-drive-sync-processor` fetches provider bytes and persists through `sdkwork-voice-artifact-drive-service` into Drive AI-generated spaces using the process-shared workspace PostgreSQL pool.
+
+### 7.1 Voice cloning
+
+1. `voiceProfiles.create` with `kind=cloned`, `samples[]`, and `consent` validates the consent and sample URLs, inserts `voice_profile` in `training` status, and enqueues a `voice_clone` task whose `requestJson` carries the profile id, name, description, provider code, and sample resources.
+2. The worker dispatches `voice_clone` to the provider adapter, which downloads the samples and calls the gateway's instant-cloning route (`POST /elevenlabs/v1/voices/add` through Cloud Router) and returns the provider voice id.
+3. `tasks.reconcile` promotes the profile: `ready` + `voice_id` on success, `failed` + `last_error` on failure. `voice_profile.consent_json` retains the accepted consent as audit evidence, and backend `tasks.list`/`tasks.retrieve` expose `requestJson` to the worker while the app surface never does.
+4. `speech.create` with the profile's `voice_id` synthesizes speech in the cloned voice; synthesis stays on the metered `elevenlabs.text_to_speech` route while cloning itself is a free management surface.
 
 ## 8. Deployment
 

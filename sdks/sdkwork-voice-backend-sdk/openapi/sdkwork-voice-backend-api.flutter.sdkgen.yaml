@@ -472,15 +472,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SdkWorkResourceResponse"
-                }
-              }
-            }
+          "204": {
+            "description": "Success"
           },
           "400": {
             "description": "Bad request",
@@ -814,7 +807,7 @@
         "operationId": "providerRoutes.create",
         "parameters": [],
         "responses": {
-          "200": {
+          "201": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -930,15 +923,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SdkWorkResourceResponse"
-                }
-              }
-            }
+          "204": {
+            "description": "Success"
           },
           "400": {
             "description": "Bad request",
@@ -1516,8 +1502,8 @@
         "tags": [
           "voice"
         ],
-        "summary": "Provider Webhooks accept.",
-        "operationId": "providerWebhooks.accept",
+        "summary": "Provider Webhooks create.",
+        "operationId": "providerWebhooks.create",
         "parameters": [
           {
             "name": "providerCode",
@@ -1526,15 +1512,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Client-generated idempotency key; a retry with the same key is deduplicated by the server."
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SdkWorkCommandResponse"
+                  "$ref": "#/components/schemas/SdkWorkResourceResponse"
                 }
               }
             }
@@ -1609,7 +1606,7 @@
         "x-sdkwork-server-request-id": true,
         "x-sdkwork-source": "<sdkwork-voice>/crates/sdkwork-routes-voice-backend-api/src/manifest.rs",
         "x-sdkwork-source-route-crate": "sdkwork-routes-voice-backend-api",
-        "x-sdkwork-auth-mode": "public",
+        "x-sdkwork-auth-mode": "anonymous",
         "x-sdkwork-provider-webhook-signature": true,
         "x-sdkwork-provider-webhook-signature-headers": [
           "X-Voice-Webhook-Signature"
@@ -1622,7 +1619,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoiceProviderWebhookEventCommand"
+                "$ref": "#/components/schemas/VoiceOperationCommand"
               }
             }
           }
@@ -2835,7 +2832,9 @@
           },
           "totalItems": {
             "type": "string",
-            "pattern": "^[0-9]+$"
+            "format": "int64",
+            "pattern": "^[0-9]+$",
+            "x-sdkwork-int64-string": true
           },
           "totalPages": {
             "type": "integer",
@@ -3064,9 +3063,58 @@
           "sampleMedia": {
             "$ref": "#/components/schemas/MediaResource"
           },
+          "samples": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/MediaResource"
+            },
+            "description": "Reference audio samples for a cloned voice (3-30 seconds of clean speech each). Supplying this field starts a voice-clone task; the profile stays `training` until the provider returns its voice id."
+          },
+          "consent": {
+            "$ref": "#/components/schemas/VoiceCloneConsent"
+          },
           "durationSeconds": {
             "type": "number",
             "minimum": 0
+          }
+        }
+      },
+      "VoiceCloneConsent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accepted",
+          "signerName",
+          "statement"
+        ],
+        "description": "Speaker consent captured before a voice is cloned. The signer attests that the reference audio is their own voice or that they are authorized to clone it.",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "Must be true; a clone request without accepted consent is rejected."
+          },
+          "signerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Legal name of the person granting consent."
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Verbatim consent statement the signer accepted."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/MediaResource",
+            "description": "Optional signed consent document or recording stored with the profile."
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the signer accepted; defaults to the clone request time."
           }
         }
       },
@@ -3097,6 +3145,7 @@
           "translation",
           "sound_effect",
           "music",
+          "voice_clone",
           "realtime_session",
           "realtime_client_secret",
           "realtime_call",

@@ -85,6 +85,8 @@ async function invokeProviderForTask(
       return adapter.startSoundEffect(request as never);
     case "music":
       return adapter.startMusic(request as never);
+    case "voice_clone":
+      return adapter.startVoiceClone(request as never);
     default:
       throw new Error(`unsupported voice operation type: ${String(task.operationType)}`);
   }

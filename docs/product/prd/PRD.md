@@ -3,7 +3,7 @@
 Status: active
 Owner: voice-platform
 Application: sdkwork-voice
-Updated: 2026-07-05
+Updated: 2026-11-29
 Specs: REQUIREMENTS_SPEC.md, DOCUMENTATION_SPEC.md, API_SPEC.md
 
 ## 1. Background And Problem
@@ -32,7 +32,7 @@ Enterprises need a tenant-safe voice generation platform that unifies TTS, trans
 
 - Provider implementation inside this repository (owned by cloud-router)
 - Billing meter settlement (platform billing integration is a follow-on phase)
-- Real-time voice clone training UI (market clone remains SDK-backed roadmap item)
+- Real-time voice clone training UI (market clone is delivered through the SDK-backed clone flow; a dedicated training console remains out of scope)
 
 ## 4. Scope
 
@@ -46,6 +46,7 @@ Enterprises need a tenant-safe voice generation platform that unifies TTS, trans
 1. **TTS submit and preview**: User enters text in IM PC speech view → `speech.create` → generation worker reconciles provider result → user polls task and plays audio asset.
 2. **Async music/video**: App creates music task → provider returns async task id → webhook or worker reconcile completes task → artifacts sync to Drive AI-generated space.
 3. **Operator retry**: Failed Drive sync row appears in backend list → drive-sync worker or operator calls `artifactDriveSync.retry`.
+4. **Clone a voice and use it**: User records or uploads a reference sample in the PC market, accepts the consent statement and signs it with their legal name → `voiceProfiles.create` returns a `training` profile → the `voice_clone` worker provisions the vendor voice → the profile turns `ready` with a `voiceId` → subsequent `speech.create` calls with that voice id synthesize speech in the cloned voice.
 
 ## 6. Success Metrics
 
@@ -64,7 +65,7 @@ Enterprises need a tenant-safe voice generation platform that unifies TTS, trans
 | P0 Platform split | Voice repo ownership, Rust routes, SDK materialization | Done |
 | P1 Security & pipeline | Tenant scoping, reconcile body, worker hardening, traceId in request logs | Done |
 | P2 Commercial ops | `/readyz`, `/metrics`, container deploy, DR runbooks, JSON/OTel logging | Done |
-| P3 Product depth | Market i18n, SDK-backed catalog preview, voice clone API | In progress |
+| P3 Product depth | Market i18n, SDK-backed catalog preview, voice clone API | Done |
 
 ## 8. Linked Requirements
 
