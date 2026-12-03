@@ -4,12 +4,13 @@ use sdkwork_api_voice_standalone_gateway::init_tracing;
 use sdkwork_iam_web_adapter::{
     build_web_framework_builder, iam_web_request_context_resolver_from_env,
 };
-use sdkwork_web_bootstrap::{ApiModuleRegistry, ComposedApiAssembly, infra_public_path_prefixes};
+use sdkwork_web_bootstrap::{infra_public_path_prefixes, ApiModuleRegistry, ComposedApiAssembly};
 use std::process;
 use std::time::Duration;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
-use tower_http::trace::TraceLayer;
+use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
+use tracing::Level;
 
 fn exit_with_error(context: &str, message: impl std::fmt::Display) -> ! {
     tracing::error!(context, error = %message, "fatal startup failure");
@@ -51,7 +52,17 @@ async fn main() {
         .layer(cors_layer)
         .layer(RequestBodyLimitLayer::new(16 * 1024 * 1024))
         .layer(TimeoutLayer::new(Duration::from_secs(60)))
-        .layer(TraceLayer::new_for_http());
+        // Probe/scrape paths (`/healthz`, `/readyz`, `/livez`, `/metrics`) are
+        // hit on short fixed intervals and must not reach the request log.
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(|_request: &axum::http::Request<_>| {
+                    tracing::span!(Level::INFO, "request")
+                })
+                .on_request(DefaultOnRequest::new().level(Level::INFO))
+                .on_response(DefaultOnResponse::new().level(Level::INFO))
+                .on_failure(tower_http::trace::DefaultOnFailure::new().level(Level::ERROR)),
+        );
     let app = business;
     let addr = std::env::var("VOICE_API_BIND").unwrap_or_else(|_| "0.0.0.0:18096".to_owned());
     let listener = match tokio::net::TcpListener::bind(&addr).await {
