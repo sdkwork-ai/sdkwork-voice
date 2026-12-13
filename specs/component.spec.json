@@ -69,6 +69,11 @@
       "file": "APP_PC_REACT_UI_SPEC.md",
       "path": "../sdkwork-specs/APP_PC_REACT_UI_SPEC.md",
       "purpose": "PC React package rules."
+    },
+    {
+      "file": "CERTIFICATE_SPEC.md",
+      "path": "../sdkwork-specs/CERTIFICATE_SPEC.md",
+      "purpose": "Certificate inventory, wildcard coverage key, issuance, renewal, and TLS serving rules."
     }
   ],
   "contracts": {

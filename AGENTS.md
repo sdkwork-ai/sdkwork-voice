@@ -62,6 +62,7 @@ Do not copy root standard text into this repository. If these relative paths do 
 - Voice clone or speaker library changes: `../sdkwork-specs/ASSET_SPEC.md` section 7 — this repository owns clone tasks, consent, and provider voice ids; the speaker library entry lives in the `sdkwork-assets` catalog, so a clone change must keep `samples`, `consent`, `status`, and `voiceId` in the documented shape. Verify with `node ../sdkwork-specs/tools/check-asset-standard.mjs --workspace ..`.
 
 Language-specific specs are on-demand; do not load Rust, Java, TypeScript, and frontend specs for unrelated tasks.
+- Certificate/TLS/HTTPS changes: `../sdkwork-specs/CERTIFICATE_SPEC.md`, `../sdkwork-specs/NGINX_SPEC.md`, and `../sdkwork-specs/SDKWORK_WEBSERVER_SPEC.md`; generate and verify with `../sdkwork-specs/bin/cert-generate.sh` and `../sdkwork-specs/bin/cert-verify.sh`.
 
 <!-- SDKWORK-INT64-WIRE-STANDARD: v1 -->
 ## Int64/LONG Values Cross the JSON Boundary as Decimal Strings (API_SPEC §13.6)
