@@ -315,6 +315,30 @@ fn parse_i64(value: &str) -> i64 {
     value.trim().parse().unwrap_or(0)
 }
 
+/// Whether a fetched task is inside the caller's scope. Tenant-scope
+/// callers (organization `0`) may act across the tenant; organization
+/// callers must match the task's organization, and non-admin callers
+/// must additionally own the task. Mismatches surface as not-found so
+/// existence never leaks across scopes.
+fn ensure_task_in_scope(
+    context: &VoiceRuntimeContext,
+    task: &crate::ports::VoiceTaskRecord,
+    require_owner: bool,
+) -> Result<(), VoiceServiceError> {
+    let caller_organization = context
+        .organization_id
+        .as_deref()
+        .map(parse_i64)
+        .unwrap_or(0);
+    if caller_organization != 0 && task.organization_id != caller_organization {
+        return Err(VoiceServiceError::not_found("voice task not found"));
+    }
+    if require_owner && task.user_id != parse_i64(&context.user_id) {
+        return Err(VoiceServiceError::not_found("voice task not found"));
+    }
+    Ok(())
+}
+
 fn webhook_secret_for_provider(provider_code: &str) -> Option<String> {
     let normalized = provider_code.trim().to_ascii_uppercase().replace('-', "_");
     let specific_key = format!("VOICE_WEBHOOK_SECRET_{normalized}");
@@ -440,15 +464,15 @@ async fn list_voice_tasks(
         .repository
         .list_tasks(VoiceTaskListQuery {
             tenant_id,
-            organization_id: i64_field(body, &["organizationId", "organization_id"]).or_else(
-                || {
-                    context
-                        .organization_id
-                        .as_deref()
-                        .map(parse_i64)
-                        .filter(|_| !admin)
-                },
-            ),
+            // Organization scope comes from the authenticated context for
+            // non-admin callers; a body organizationId only narrows an
+            // admin (tenant-scope) listing, never widens a caller beyond
+            // its own organization.
+            organization_id: if admin {
+                i64_field(body, &["organizationId", "organization_id"])
+            } else {
+                context.organization_id.as_deref().map(parse_i64)
+            },
             user_id,
             operation_type: string_field(body, &["operationType", "operation_type"]),
             status: string_field(body, &["status"]),
@@ -487,6 +511,7 @@ async fn retrieve_voice_task(
         .get_task_by_id(tenant_id, task_id)
         .await?
         .ok_or_else(|| VoiceServiceError::not_found("voice task not found"))?;
+    ensure_task_in_scope(context, &task, !admin)?;
     let payload = if admin {
         task_to_backend_json(&task)
     } else {
@@ -506,6 +531,7 @@ async fn cancel_voice_task(
         .get_task_by_id(tenant_id, task_id)
         .await?
         .ok_or_else(|| VoiceServiceError::not_found("voice task not found"))?;
+    ensure_task_in_scope(context, &current, true)?;
     let status = VoiceTaskStatus::from_storage_value(&current.status).ok_or_else(|| {
         VoiceServiceError::invalid_state(format!("unknown task status: {}", current.status))
     })?;
@@ -563,6 +589,7 @@ async fn retry_voice_task(
         .get_task_by_id(tenant_id, task_id)
         .await?
         .ok_or_else(|| VoiceServiceError::not_found("voice task not found"))?;
+    ensure_task_in_scope(context, &current, true)?;
     if is_terminal_task_status(&current.status) {
         return Err(VoiceServiceError::invalid_state(
             "voice task is terminal and cannot be retried",
@@ -611,6 +638,10 @@ async fn apply_task_provider_result(
         .get_task_by_id(tenant_id, task_id)
         .await?
         .ok_or_else(|| VoiceServiceError::not_found("voice task not found"))?;
+    // Provider-result reconciliation runs under a write-permissioned
+    // operator context: organization scope still binds (tenant-scope
+    // operators may reconcile any tenant task).
+    ensure_task_in_scope(context, &current, false)?;
 
     let status = string_field(provider_result, &["status"])
         .unwrap_or_else(|| VoiceTaskStatus::Succeeded.as_storage_value().to_owned());
