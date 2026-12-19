@@ -143,5 +143,6 @@ catalog:
   "@xterm/addon-webgl": ^0.19.0
   "@sdkwork/sdk-common": workspace:*
 overrides:
+  "@sdkwork/sdk-common": workspace:*
   react: 19.3.1
   react-dom: 19.3.1

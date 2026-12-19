@@ -460,19 +460,27 @@ async fn list_voice_tasks(
     } else {
         Some(parse_i64(&context.user_id))
     };
+    let organization_id = context
+        .organization_id
+        .as_deref()
+        .map(parse_i64)
+        .unwrap_or(0);
+    if admin {
+        if let Some(requested) = i64_field(body, &["organizationId", "organization_id"]) {
+            if requested != organization_id {
+                return Err(VoiceServiceError::unauthorized(
+                    "organizationId is outside the authenticated organization scope",
+                ));
+            }
+        }
+    }
     let page_result = ports
         .repository
         .list_tasks(VoiceTaskListQuery {
             tenant_id,
-            // Organization scope comes from the authenticated context for
-            // non-admin callers; a body organizationId only narrows an
-            // admin (tenant-scope) listing, never widens a caller beyond
-            // its own organization.
-            organization_id: if admin {
-                i64_field(body, &["organizationId", "organization_id"])
-            } else {
-                context.organization_id.as_deref().map(parse_i64)
-            },
+            // Organization scope is the server-resolved value for both reaches;
+            // a body organizationId may only restate it, never widen the read.
+            organization_id: Some(organization_id),
             user_id,
             operation_type: string_field(body, &["operationType", "operation_type"]),
             status: string_field(body, &["status"]),

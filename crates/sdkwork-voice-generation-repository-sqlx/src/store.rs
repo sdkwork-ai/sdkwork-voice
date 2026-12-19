@@ -1157,7 +1157,7 @@ const TASK_LIST_SQL: &str = "
            CAST(completed_at AS TEXT) AS completed_at
     FROM voice_generation_task
     WHERE tenant_id=$1
-      AND ($2 IS NULL OR organization_id=$2)
+      AND organization_id=$2
       AND ($3 IS NULL OR user_id=$3)
       AND ($4 IS NULL OR operation_type=$4)
       AND ($5 IS NULL OR status=$5)

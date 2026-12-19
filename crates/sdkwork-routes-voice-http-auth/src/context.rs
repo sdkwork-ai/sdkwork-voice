@@ -43,8 +43,11 @@ pub fn voice_request_context_from_web(
         tenant_id: principal.tenant_id().to_owned(),
         // Canonical numeric organization scope as string (see utils):
         // enterprise string-plane ids project deterministically.
-        organization_id: sdkwork_utils_rust::organization_scope_id(principal.organization_id())
-            .map(|value| value.to_string()),
+        organization_id: Some(
+            sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+                .unwrap_or(0)
+                .to_string(),
+        ),
         user_id: principal.user_id().to_owned(),
         session_id: principal
             .session_id()
