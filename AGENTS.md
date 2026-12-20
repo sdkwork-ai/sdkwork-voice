@@ -315,6 +315,13 @@ and 3.2.
   (RUST_CODE_SPEC.md section 13 baseline); every member inherits both with
   `edition.workspace = true` and `[lints] workspace = true`.
 
+### Internal HTTP Calls To SDKWork Surfaces
+
+- When a Rust HTTP client (generated open-api SDK or raw `reqwest`) must call an SDKWork surface, resolve through `sdkwork_utils_rust::service_base_url` registry-first in **both** `standalone` and `cloud`; never derive a static loopback from bind/listener state. A declared in-process port stays the first choice when the composition root provides one.
+- A `standalone` profile MUST NOT short-circuit an HTTP-only generated SDK to `EmbeddedInProcess`: the gateway registers every surface and SDK alias before dependency assemblies build clients, and a healthy registry target (this instance or another replica) is selected.
+- Multi-replica deployments advertise a reachable endpoint per replica (host published port, never host LAN IP with the container listener port), report success/failure, and use a spreading strategy (`round_robin` default for gateway bundles, `weighted_random` when weights matter) in the best priority tier. See `APP_SDK_INTEGRATION_SPEC.md` §5.2.3 and §5.4, `DISCOVERY_SPEC.md` §12.1.
+- Verify `node ../sdkwork-specs/tools/check-http-registry-resolution.mjs --workspace ..` and `check-embedded-self-loop.mjs --workspace ..`.
+
 Verification:
 
 ```bash
