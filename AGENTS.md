@@ -242,22 +242,29 @@ node <sdkwork-specs>/tools/check-api-response-envelope.mjs --workspace <workspac
 
 Authority: `sdkwork-specs/API_SPEC.md` section 4.5 and sections 14–16, `SDK_SPEC.md` section 4.2, `FRONTEND_SPEC.md`, `MIGRATION_SPEC.md` section 4.2.
 
+<!-- SDKWORK-LIST-QUERY-STANDARD: v1 -->
 ## List And Search Pagination
 
-All L2+ list/search APIs and their backing services, repositories, SDK consumers, and interactive frontend lists `MUST` follow `PAGINATION_SPEC.md`:
+All L2+ list/search APIs and their backing services, repositories, projection/read models, generated SDKs, BFF adapters, and interactive frontend/desktop/mobile lists MUST follow `../sdkwork-specs/LIST_QUERY_SPEC.md` and `../sdkwork-specs/PAGINATION_SPEC.md`:
 
-- **Input:** standard `SdkWorkListQuery` or query params (`page`/`page_size` or `cursor`/`page_size` per `API_SPEC.md` §14.1); default `page_size` `20`; max `200` unless a documented exception exists.
-- **Output:** `SdkWorkApiResponse.data.items` + `data.pageInfo` with `PageInfo.mode` (`offset` or `cursor`) per `API_SPEC.md` §16.
-- **Store-level pagination:** push filtering, sorting, and page selection to SQL `LIMIT`/keyset or incrementally maintained indexes — never unbounded collect then `skip`/`take`/`slice` in process memory (`PAGINATION_SPEC.md` §2).
-- **SDK and frontend:** interactive lists request one page at a time from the server; no default `listAll*` on P0/P1 paths; no client-side `slice` pagination over full downloads.
+- **Row fan-out / N+1 is strictly forbidden:** serving or rendering a list of `N` rows MUST NOT issue `O(N)` queries, repository calls, external requests, or SDK calls. Never query detail, members, counts, status, usage, or any relation per row or per row-discovered id. Forbidden: backend `for row { repo.get_detail(row.id) }`, ORM lazy relation loads, per-row `COUNT(*)`/aggregate/external calls, BFF per-row module calls, frontend `Promise.all(rows.map(r => client.x.members.list(r.id)))`, and per-row `useEffect`/render fetches. Bounded-concurrency wrappers, semaphores, and cancellable legacy fallbacks do NOT make N+1 compliant.
+- **Batch hydration is mandatory:** fetch the page once with store-level filtering/sorting/pagination (`PAGINATION_SPEC.md` §2/§5/§6), then hydrate related fields for the whole page with a constant number of set-based operations independent of row count (`JOIN`, batch `WHERE parent_id = ANY($ids)`, `GROUP BY`/CTE aggregate, or fixed batched lookups keyed by page ids). Preserve page order; a missing relation projects as `[]`/default, never as another per-row query. Nested collections in list items MUST be documented and bounded (`maxItems`), and counts MUST be precomputed in the owner projection.
+- **High cohesion, low coupling, owner contract:** the owning independent module owns the list query, tenant/organization scope, authorization, batch hydration, aggregation, projection, and generated SDK DTO. List DTOs MUST expose every field the standard list view renders; if a field is missing, repair the owner module's API/backend/tests and regenerate its SDK — never orchestrate other modules' row-level endpoints from the page, use raw HTTP, mocks, or local business persistence. Row components receive hydrated rows and MUST NOT fetch their own detail/count/relation on mount/render.
+- **Pagination and zero-debt wire contract:** standard `SdkWorkListQuery` or `page`/`page_size` or `cursor`/`page_size` per `API_SPEC.md` §14.1; default `page_size` 20, max 200 unless a documented exception exists; output `SdkWorkApiResponse.data.items` + `pageInfo` with `PageInfo.mode` per `API_SPEC.md` §16. No `pageSize`/`limit`/`page_no`/`pageNo`/`per_page`/`size` query aliases, no default `listAll*` on P0/P1 interactive paths, and no client `slice` pagination over full downloads.
+- **High performance and concurrency:** query/statement/request count per list page MUST be `O(1)` with respect to row count (a documented constant `K`), never proportional to visible/total rows. Push filtering/sorting/aggregation to SQL or maintained indexes; batch all enrichment; bound nested payload by `page_size × documented bound`; use single-flight/dedupe, cancellation (`AbortSignal`), timeouts, and bounded concurrency only for fixed independent work — never an unbounded `Promise.all` or per-row fan-out. Meet `PERFORMANCE_SPEC.md` p95 budgets and index/plan evidence requirements.
+- **Exceptions:** only an explicit single-row user action (detail drawer for one clicked row) or an explicit export/background batch job with progress, cancellation, rate limits, and idempotency may load child data row by row. A time-boxed legacy fallback for an old backend response MUST record owner, window, removal milestone, risk, and monitoring, must not be the default new-list path, and must be removed once the hydrated contract is released. Per-row hydration is NEVER an exception for a normal list page.
 
-Before completing list/search API, repository, SDK list helper, projection read model, or paginated UI work, run:
+Before completing list/search API, repository, read-model, SDK list helper, or page work, run:
 
 ```bash
-node <sdkwork-specs>/tools/check-pagination.mjs --workspace <workspace-root>
+node ../sdkwork-specs/tools/check-pagination.mjs --workspace <workspace-root>
+node ../sdkwork-specs/tools/sync-agent-list-query-standard.mjs --root . --check
 ```
 
-Authority: `PAGINATION_SPEC.md`, `API_SPEC.md` §14.1/§16, `DATABASE_SPEC.md` §20.5, `WEB_BACKEND_SPEC.md` §12, `SDK_SPEC.md` §4.2/§6, `FRONTEND_SPEC.md`, `APP_SDK_INTEGRATION_SPEC.md` §9.
+Also add repository/service/UI regression tests proving the query or request count for a 1-row page and a many-row page is the same constant, that batch hydration returns every row's related data, and that opening the list never issues per-row detail/member/count requests.
+
+Authority: `../sdkwork-specs/LIST_QUERY_SPEC.md`, `../sdkwork-specs/PAGINATION_SPEC.md`, `../sdkwork-specs/API_SPEC.md` §14.1/§16, `../sdkwork-specs/DATABASE_SPEC.md` §20.5, `../sdkwork-specs/WEB_BACKEND_SPEC.md` §12, `../sdkwork-specs/SDK_SPEC.md` §4.2/§6, `../sdkwork-specs/FRONTEND_SPEC.md`, `../sdkwork-specs/APP_SDK_INTEGRATION_SPEC.md` §9, `../sdkwork-specs/PERFORMANCE_SPEC.md`.
+<!-- /SDKWORK-LIST-QUERY-STANDARD: v1 -->
 
 ## Human Review Rules
 
@@ -718,11 +725,22 @@ Rules (the linked specs remain authoritative):
   compatibility alias and no selection from a recorded `SDKWORK_OEM` value). Release, package,
   and public-token generation MUST pass the domain explicitly; the catalog default is never a
   release input.
-- Before building, packaging, creating an image/installer, or deploying, materialize/verify the
-  selected domain's build context:
+- For a client architecture build, materialize/verify the selected domain's build context:
   `node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain <domain>`
   (add `--check` in a read-only gate). This writes the canonical carriers and the
   domain-named OEM env set `etc/oem/<key>/config/<domain>/<domain>.<surfaceId>.<profileId>.<env|json>`.
+- For a server/container release, do not switch OEMs by rewriting tracked topology carriers. Use
+  `oem-release-env.mjs --root . --oem-domain <domain>` to render binding-owned runtime env into
+  isolated package inputs and run the binding gate with `--release-context`. The canonical
+  container image is OEM-neutral; the domain-isolated install bundle carries and verifies the OEM
+  identity.
+- OEM-hosting container modules expose one idempotent release command:
+  `bin/docker-release.sh --environment <env> --oem-domain <domain> [--version <v>] --yes`.
+  The explicit domain selects one binding for preflight, image/package identity, backup, deploy,
+  and health verification. Repeated execution for the same healthy identity reuses verified
+  artifacts and is a no-op; mismatched source/OEM under an existing tag fails closed.
+- OEM container pre-change backups contain Docker installer packages only, with no database dump
+  or runtime volume archive, and retain the newest five verified packages.
 - The OEM env file is the build input. It carries the selected binding's API base URL, application
   entry base URL, and public application token. Build, package, and deploy MUST use the file for
   the same domain; never build from the canonical default-brand env and rewrite its base URL or
@@ -800,3 +818,23 @@ Verification (from the repository root):
 node ../sdkwork-specs/tools/sync-agent-single-schema-standard.mjs --root . --check
 ```
 <!-- /SDKWORK-SINGLE-WORKSPACE-SCHEMA-STANDARD: v1 -->
+
+<!-- SDKWORK-APP-PERFORMANCE-STANDARD: v1 -->
+## Application Architecture, Page-Load Performance, And Delivery Security
+
+Every client/web application in this module is bound by the SDKWork page-load performance architecture and delivery security standard before any route, page, bundle, asset, SSR/edge, or client-renderer change.
+
+- Authorities: `../sdkwork-specs/APP_PERFORMANCE_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/PERFORMANCE_SPEC.md` §4, `../sdkwork-specs/SECURITY_SPEC.md` §4, `../sdkwork-specs/FRONTEND_CODE_SPEC.md` §6, and the matching root architecture spec (`../sdkwork-specs/APP_PC_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/APP_H5_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/APP_PAD_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/APP_STATIC_WEB_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/FLUTTER_APP_MOBILE_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/MINI_PROGRAM_APP_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/UNIAPP_APP_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/UNIAPP_X_APP_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/ANDROID_APP_MOBILE_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/IOS_APP_MOBILE_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/HARMONY_APP_MOBILE_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/DESKTOP_APP_ARCHITECTURE_SPEC.md`, `../sdkwork-specs/UNITY_APP_ARCHITECTURE_SPEC.md`).
+- **First screen must not download the application**: the initial graph is measured from the built HTML entry (entry script + module preloads + CSS + static import closure). Page-class budgets: `web-desktop` <= 400 KiB JS / 48 KiB CSS / 448 KiB total / 160 KiB largest chunk / 96 assets; `web-mobile` <= 260/40/300/150/64; `transactional` <= 120/10/130/32/32; `static-web` content readable without JS, JS <= 50 KiB, CSS <= 60 KiB, total <= 110 KiB. A home/landing/sign-in/payment first route MUST NOT fetch unrelated feature bundles, admin/console bundles, editors, charts, PDF/office engines, 3D/maps/media players, WASM runtimes, or generated SDKs of other routes.
+- **Mandatory code splitting**: every PC/pad/H5/web route is a dynamic `import()`/lazy route boundary; entry and shell modules load only bootstrap, providers, shell layout, router, session/auth, i18n, and theme. Heavy libraries (charts, rich editors/Markdown/syntax highlighters, PDF/office, 3D, maps, media players, QR/barcode, WASM, admin SDKs, feature barrels) MUST load on demand at the point of use. Use narrow subpath/named imports; never `import * as` over large UI/icon barrel packages.
+- **Bundler and asset delivery**: explicit shared vendor chunks (react/router/i18n); lazy route chunks MUST NOT be swept into the entry vendor chunk; preload helper isolated; build fails on static chunk cycles. Production output uses content-hashed assets, `.gz`/`.br` sidecars for payloads >= 1 KiB or declared equivalent edge compression, immutable `/assets/*` cache, revalidated HTML and `no-store`/no-cache runtime env, and no public source maps.
+- **HTML boot, SSR, and rendering**: module entry with `crossorigin` + `fetchpriority="high"`, deferred non-critical bootstrap scripts, preload of `/runtime-env.json`, and a minimal loading fallback. SSR/SSG is bounded by timeout/concurrency with a static/CSR fallback; hydration is route/island-bounded. Cache P0 session/current-user/runtime/branding with invalidation on logout/tenant or organization switch/permission change. First-screen fetches are bounded, deduplicated/single-flight, cancellable (`AbortController`), with bounded jittered retries and `429`/`Retry-After` respect. Lists MUST follow `../sdkwork-specs/LIST_QUERY_SPEC.md`: no per-row query/SDK request fan-out or N+1, constant query/request count per page with batch hydration and owner-module list contracts; server pagination plus virtualisation beyond ~100 rows; no client-side slicing over fully downloaded arrays.
+- **Images, media, fonts**: declare intrinsic dimensions/aspect ratio to prevent CLS; lazy-load below the fold; at most one `fetchpriority="high"` LCP image and never lazy-load the LCP image; use responsive modern formats and rendered-size thumbnails; system fonts or self-hosted WOFF2 subsets with `font-display: swap`; no oversized base64 payloads in HTML/entry chunks; icons tree-shaken per icon.
+- **High concurrency and scale**: public pages and immutable artifacts are static-first, edge/CDN-cached so browser traffic does not scale origin application replicas. SSR/edge compute is bounded; request-storm amplification is prevented by single-flight refresh/session load, deduplicated mount fetches, bounded backoff/jitter, no unbounded polling. Claiming high-concurrency readiness requires load-test evidence (steady state, >= 3x peak headroom, p95 budgets) and cache-cold client load evidence on the declared device/network baseline.
+- **Delivery security**: production edge emits CSP (`default-src 'self'`; `script-src 'self'` without `unsafe-inline`/`eval`; `object-src 'none'`; `base-uri 'self'`; bounded `connect-src`), HSTS, `X-Content-Type-Options: nosniff`, referrer/permissions policy. Only declared HTTPS third-party resources load (non-blocking, SRI + `crossorigin` where supported). Never ship secrets, session/auth/refresh tokens, private endpoints, or public source maps in artifacts; no `eval`/`new Function` in business code. Performance budgets never waive security controls.
+- **Cross-architecture obligations**: Flutter uses deferred components/lazy routes, AOT, `--tree-shake-icons`, split debug info, lazy lists and sized images. Mini programs/uni-app/uni-app x use platform subpackages (root package target <= 1.5 MiB, non-startup capabilities in subpackages), lazy component loading, bounded setData, no full-subpackage preload. Native Android/iOS/Harmony enable release shrinking, lazy feature modules, virtualised lists, downsampled images, and startup/jank evidence. Desktop renderers follow browser budgets and keep host/local work off the main thread. Unity uses a minimal boot scene and Addressables/on-demand asset bundles. Browser and non-browser roots record first-screen/startup evidence in `specs/performance.spec.json` or equivalent.
+- **Project contract and gates**: every app root with a web/client surface records page classes, budgets, lazy boundaries, and gate commands in `specs/performance.spec.json` (schema: `../sdkwork-specs/schemas/sdkwork.performance.spec.schema.v1.json`) and wires the bundle budget gate into build/verification/release. Before completion run:
+  - `node ../sdkwork-specs/tools/check-app-performance-standard.mjs --root .`
+  - `node ../sdkwork-specs/tools/audit-web-app-bundle-budget.mjs --dist <dist-dir> --html <entry.html> --class <page-class>` (add `--no-sidecars` only when the edge compresses dynamically).
+- Exceptions follow `../sdkwork-specs/GOVERNANCE_SPEC.md`; an exception never waives route splitting, forbidden-eager-import rules, delivery security headers, or first-screen limits without a dated removal milestone.
+<!-- /SDKWORK-APP-PERFORMANCE-STANDARD: v1 -->
