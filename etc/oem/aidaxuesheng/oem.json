@@ -75,8 +75,8 @@
   },
   "surfaces": {
     "sdkwork-voice-pc": {
-      "deployApplicationId": "390909100235427840",
-      "deployApplicationUuid": "405eb57e-4fcf-42f6-a17e-aa4eac140645"
+      "deployApplicationId": "396344143292403712",
+      "deployApplicationUuid": "581c21b0-8779-4a53-bb13-c0b5cb943ae8"
     }
   },
   "tokens": {
@@ -86,7 +86,7 @@
     "ownershipScope": "TENANT"
   },
   "repository": {
-    "deployApplicationId": "390909100222844928",
-    "deployApplicationUuid": "a339ae29-142b-47e6-a1f2-cfb5ec92cf38"
+    "deployApplicationId": "396344143581810689",
+    "deployApplicationUuid": "0c4f7794-7ec0-46e7-ada0-9712ea12e9bc"
   }
 }

@@ -14,6 +14,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=builder /src/target/release/sdkwork-voice-standalone-gateway /usr/local/bin/sdkwork-voice-standalone-gateway
 COPY --from=builder /src/database /app/database
+COPY --from=builder /src/etc/oem /app/etc/oem
 ENV VOICE_API_BIND=0.0.0.0:18096
 ENV VOICE_DEPLOY_ENV=production
 EXPOSE 18096
