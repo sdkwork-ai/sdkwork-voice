@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:e6139bf77cb5e465743c7b81485f6179b1db7db15ee014d578e08e5a01a0c4fc",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-voice-backend-sdk",
+  "sdkName": "sdkwork-voice-backend-sdk",
+  "title": "SDKWork Voice Backend API SDK",
+  "sdkOwner": "sdkwork-voice",
+  "apiAuthority": "sdkwork-voice-backend-api",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "anonymous",
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/voice-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-typescript",
+      "generatedOutput": "sdkwork-voice-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-voice-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/voice-backend-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    },
+    {
+      "language": "python",
+      "packageName": "sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-python",
+      "generatedOutput": "sdkwork-voice-backend-sdk-python/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "pip install sdkwork-voice-backend-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "go",
+      "packageName": "github.com/sdkwork/sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-go",
+      "generatedOutput": "sdkwork-voice-backend-sdk-go/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "go get github.com/sdkwork/sdkwork-voice-backend-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "java",
+      "packageName": "com.sdkwork:sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-java",
+      "generatedOutput": "sdkwork-voice-backend-sdk-java/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "mvn dependency:get -Dartifact=com.sdkwork:sdkwork-voice-backend-sdk:LATEST",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "kotlin",
+      "packageName": "com.sdkwork:sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-kotlin",
+      "generatedOutput": "sdkwork-voice-backend-sdk-kotlin/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "implementation(\"com.sdkwork:sdkwork-voice-backend-sdk:LATEST\")",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "rust",
+      "packageName": "sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-rust",
+      "generatedOutput": "sdkwork-voice-backend-sdk-rust/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "cargo add sdkwork-voice-backend-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "csharp",
+      "packageName": "SDKWork.Voice.BackendSdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-csharp",
+      "generatedOutput": "sdkwork-voice-backend-sdk-csharp/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "dotnet add package SDKWork.Voice.BackendSdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "swift",
+      "packageName": "sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-swift",
+      "generatedOutput": "sdkwork-voice-backend-sdk-swift/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "# Add package dependency: sdkwork-voice-backend-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "dart",
+      "packageName": "sdkwork_voice_backend_sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-dart",
+      "generatedOutput": "sdkwork-voice-backend-sdk-dart/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "dart pub add sdkwork_voice_backend_sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "flutter",
+      "packageName": "sdkwork_voice_backend_sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-flutter",
+      "generatedOutput": "sdkwork-voice-backend-sdk-flutter/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "flutter pub add sdkwork_voice_backend_sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "php",
+      "packageName": "sdkwork/voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-php",
+      "generatedOutput": "sdkwork-voice-backend-sdk-php/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "composer require sdkwork/voice-backend-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "ruby",
+      "packageName": "sdkwork-voice-backend-sdk",
+      "transportPackageName": "sdkwork-voice-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-backend-sdk-ruby",
+      "generatedOutput": "sdkwork-voice-backend-sdk-ruby/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "gem install sdkwork-voice-backend-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "voice.artifactDriveSync",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "artifactDriveSync.list",
+          "callPath": "voice.artifactDriveSync.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/artifact_drive_sync",
+          "auth": "dual-token",
+          "summary": "Artifact Drive Sync list."
+        },
+        {
+          "operationId": "artifactDriveSync.retry",
+          "callPath": "voice.artifactDriveSync.retry",
+          "action": "retry",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/artifact_drive_sync/{syncId}/retry",
+          "auth": "dual-token",
+          "summary": "Artifact Drive Sync retry."
+        }
+      ]
+    },
+    {
+      "name": "voice.audioArtifacts",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "audioArtifacts.list",
+          "callPath": "voice.audioArtifacts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/audio_artifacts",
+          "auth": "dual-token",
+          "summary": "Audio Artifacts list."
+        },
+        {
+          "operationId": "audioArtifacts.retrieve",
+          "callPath": "voice.audioArtifacts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/audio_artifacts/{audioArtifactId}",
+          "auth": "dual-token",
+          "summary": "Audio Artifacts retrieve."
+        },
+        {
+          "operationId": "audioArtifacts.delete",
+          "callPath": "voice.audioArtifacts.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/voice/audio_artifacts/{audioArtifactId}",
+          "auth": "dual-token",
+          "summary": "Audio Artifacts delete."
+        }
+      ]
+    },
+    {
+      "name": "voice.providerRoutes",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "providerRoutes.list",
+          "callPath": "voice.providerRoutes.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/provider_routes",
+          "auth": "dual-token",
+          "summary": "Provider Routes list."
+        },
+        {
+          "operationId": "providerRoutes.create",
+          "callPath": "voice.providerRoutes.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/provider_routes",
+          "auth": "dual-token",
+          "summary": "Provider Routes create."
+        },
+        {
+          "operationId": "providerRoutes.retrieve",
+          "callPath": "voice.providerRoutes.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/provider_routes/{providerRouteId}",
+          "auth": "dual-token",
+          "summary": "Provider Routes retrieve."
+        },
+        {
+          "operationId": "providerRoutes.update",
+          "callPath": "voice.providerRoutes.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/voice/provider_routes/{providerRouteId}",
+          "auth": "dual-token",
+          "summary": "Provider Routes update."
+        },
+        {
+          "operationId": "providerRoutes.delete",
+          "callPath": "voice.providerRoutes.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/voice/provider_routes/{providerRouteId}",
+          "auth": "dual-token",
+          "summary": "Provider Routes delete."
+        }
+      ]
+    },
+    {
+      "name": "voice.providerWebhookEvents",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "providerWebhookEvents.list",
+          "callPath": "voice.providerWebhookEvents.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/provider_webhook_events",
+          "auth": "dual-token",
+          "summary": "Provider Webhook Events list."
+        },
+        {
+          "operationId": "providerWebhookEvents.replay",
+          "callPath": "voice.providerWebhookEvents.replay",
+          "action": "replay",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/provider_webhook_events/{eventId}/replay",
+          "auth": "dual-token",
+          "summary": "Provider Webhook Events replay."
+        }
+      ]
+    },
+    {
+      "name": "voice.providerWebhooks",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "providerWebhooks.create",
+          "callPath": "voice.providerWebhooks.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/provider_webhooks/{providerCode}",
+          "auth": "anonymous",
+          "summary": "Provider Webhooks create."
+        }
+      ]
+    },
+    {
+      "name": "voice.requestLogs",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "requestLogs.list",
+          "callPath": "voice.requestLogs.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/request_logs",
+          "auth": "dual-token",
+          "summary": "Request Logs list."
+        }
+      ]
+    },
+    {
+      "name": "voice.taskEvents",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "taskEvents.list",
+          "callPath": "voice.taskEvents.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/task_events",
+          "auth": "dual-token",
+          "summary": "Task Events list."
+        }
+      ]
+    },
+    {
+      "name": "voice.tasks",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "tasks.list",
+          "callPath": "voice.tasks.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/tasks",
+          "auth": "dual-token",
+          "summary": "Tasks list."
+        },
+        {
+          "operationId": "tasks.retrieve",
+          "callPath": "voice.tasks.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/tasks/{taskId}",
+          "auth": "dual-token",
+          "summary": "Tasks retrieve."
+        },
+        {
+          "operationId": "tasks.cancel",
+          "callPath": "voice.tasks.cancel",
+          "action": "cancel",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/tasks/{taskId}/cancel",
+          "auth": "dual-token",
+          "summary": "Tasks cancel."
+        },
+        {
+          "operationId": "tasks.reconcile",
+          "callPath": "voice.tasks.reconcile",
+          "action": "reconcile",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/tasks/{taskId}/reconcile",
+          "auth": "dual-token",
+          "summary": "Tasks reconcile."
+        },
+        {
+          "operationId": "tasks.retry",
+          "callPath": "voice.tasks.retry",
+          "action": "retry",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/voice/tasks/{taskId}/retry",
+          "auth": "dual-token",
+          "summary": "Tasks retry."
+        }
+      ]
+    },
+    {
+      "name": "voice.webhookDeliveries",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "webhookDeliveries.list",
+          "callPath": "voice.webhookDeliveries.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/voice/webhook_deliveries",
+          "auth": "dual-token",
+          "summary": "Webhook Deliveries list."
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/voice-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-voice-backend-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "powershell -NoProfile -Command \"Get-Content specs/component.spec.json -Raw | ConvertFrom-Json | Out-Null\""
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

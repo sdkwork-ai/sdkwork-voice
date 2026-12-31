@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:2aeba003d61ea775459ebfb3f20b9285c74234478882b954ad0e486a3c049c23",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-voice-app-sdk",
+  "sdkName": "sdkwork-voice-app-sdk",
+  "title": "SDKWork Voice App API SDK",
+  "sdkOwner": "sdkwork-voice",
+  "apiAuthority": "sdkwork-voice-app-api",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/voice-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-typescript",
+      "generatedOutput": "sdkwork-voice-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-voice-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/voice-app-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    },
+    {
+      "language": "python",
+      "packageName": "sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-python",
+      "generatedOutput": "sdkwork-voice-app-sdk-python/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "pip install sdkwork-voice-app-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "go",
+      "packageName": "github.com/sdkwork/sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-go",
+      "generatedOutput": "sdkwork-voice-app-sdk-go/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "go get github.com/sdkwork/sdkwork-voice-app-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "java",
+      "packageName": "com.sdkwork:sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-java",
+      "generatedOutput": "sdkwork-voice-app-sdk-java/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "mvn dependency:get -Dartifact=com.sdkwork:sdkwork-voice-app-sdk:LATEST",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "kotlin",
+      "packageName": "com.sdkwork:sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-kotlin",
+      "generatedOutput": "sdkwork-voice-app-sdk-kotlin/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "implementation(\"com.sdkwork:sdkwork-voice-app-sdk:LATEST\")",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "rust",
+      "packageName": "sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-rust",
+      "generatedOutput": "sdkwork-voice-app-sdk-rust/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "cargo add sdkwork-voice-app-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "csharp",
+      "packageName": "SDKWork.Voice.AppSdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-csharp",
+      "generatedOutput": "sdkwork-voice-app-sdk-csharp/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "dotnet add package SDKWork.Voice.AppSdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "swift",
+      "packageName": "sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-swift",
+      "generatedOutput": "sdkwork-voice-app-sdk-swift/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "# Add package dependency: sdkwork-voice-app-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "dart",
+      "packageName": "sdkwork_voice_app_sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-dart",
+      "generatedOutput": "sdkwork-voice-app-sdk-dart/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "dart pub add sdkwork_voice_app_sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "flutter",
+      "packageName": "sdkwork_voice_app_sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-flutter",
+      "generatedOutput": "sdkwork-voice-app-sdk-flutter/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "flutter pub add sdkwork_voice_app_sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "php",
+      "packageName": "sdkwork/voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-php",
+      "generatedOutput": "sdkwork-voice-app-sdk-php/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "composer require sdkwork/voice-app-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    },
+    {
+      "language": "ruby",
+      "packageName": "sdkwork-voice-app-sdk",
+      "transportPackageName": "sdkwork-voice-app-sdk-generated-typescript",
+      "workspace": "sdkwork-voice-app-sdk-ruby",
+      "generatedOutput": "sdkwork-voice-app-sdk-ruby/generated/server-openapi",
+      "generatedReadme": null,
+      "install": "gem install sdkwork-voice-app-sdk",
+      "status": "declared",
+      "version": "1.0.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "voice.artifactDriveSync",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "artifactDriveSync.list",
+          "callPath": "voice.artifactDriveSync.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/artifact_drive_sync",
+          "auth": "dual-token",
+          "summary": "Artifact Drive Sync list."
+        }
+      ]
+    },
+    {
+      "name": "voice.audioAssets",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "audioAssets.list",
+          "callPath": "voice.audioAssets.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/audio_assets",
+          "auth": "dual-token",
+          "summary": "Audio Assets list."
+        },
+        {
+          "operationId": "audioAssets.retrieve",
+          "callPath": "voice.audioAssets.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/audio_assets/{audioAssetId}",
+          "auth": "dual-token",
+          "summary": "Audio Assets retrieve."
+        }
+      ]
+    },
+    {
+      "name": "voice.music",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "music.create",
+          "callPath": "voice.music.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/music",
+          "auth": "dual-token",
+          "summary": "Music create."
+        }
+      ]
+    },
+    {
+      "name": "voice.soundEffects",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "soundEffects.create",
+          "callPath": "voice.soundEffects.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/sound_effects",
+          "auth": "dual-token",
+          "summary": "Sound Effects create."
+        }
+      ]
+    },
+    {
+      "name": "voice.speech",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "speech.create",
+          "callPath": "voice.speech.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/speech",
+          "auth": "dual-token",
+          "summary": "Speech create."
+        }
+      ]
+    },
+    {
+      "name": "voice.taskEvents",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "taskEvents.list",
+          "callPath": "voice.taskEvents.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/task_events",
+          "auth": "dual-token",
+          "summary": "Task Events list."
+        }
+      ]
+    },
+    {
+      "name": "voice.tasks",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "tasks.list",
+          "callPath": "voice.tasks.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/tasks",
+          "auth": "dual-token",
+          "summary": "Tasks list."
+        },
+        {
+          "operationId": "tasks.retrieve",
+          "callPath": "voice.tasks.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/tasks/{taskId}",
+          "auth": "dual-token",
+          "summary": "Tasks retrieve."
+        },
+        {
+          "operationId": "tasks.cancel",
+          "callPath": "voice.tasks.cancel",
+          "action": "cancel",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/tasks/{taskId}/cancel",
+          "auth": "dual-token",
+          "summary": "Tasks cancel."
+        }
+      ]
+    },
+    {
+      "name": "voice.transcriptions",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "transcriptions.create",
+          "callPath": "voice.transcriptions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/transcriptions",
+          "auth": "dual-token",
+          "summary": "Transcriptions create."
+        }
+      ]
+    },
+    {
+      "name": "voice.translations",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "translations.create",
+          "callPath": "voice.translations.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/translations",
+          "auth": "dual-token",
+          "summary": "Translations create."
+        }
+      ]
+    },
+    {
+      "name": "voice.voiceProfiles",
+      "tag": "voice",
+      "operations": [
+        {
+          "operationId": "voiceProfiles.list",
+          "callPath": "voice.voiceProfiles.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/voice_profiles",
+          "auth": "dual-token",
+          "summary": "Voice Profiles list."
+        },
+        {
+          "operationId": "voiceProfiles.create",
+          "callPath": "voice.voiceProfiles.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/voice/voice_profiles",
+          "auth": "dual-token",
+          "summary": "Voice Profiles create."
+        },
+        {
+          "operationId": "voiceProfiles.retrieve",
+          "callPath": "voice.voiceProfiles.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/voice/voice_profiles/{profileId}",
+          "auth": "dual-token",
+          "summary": "Voice Profiles retrieve."
+        },
+        {
+          "operationId": "voiceProfiles.update",
+          "callPath": "voice.voiceProfiles.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/voice/voice_profiles/{profileId}",
+          "auth": "dual-token",
+          "summary": "Voice Profiles update."
+        },
+        {
+          "operationId": "voiceProfiles.delete",
+          "callPath": "voice.voiceProfiles.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/voice/voice_profiles/{profileId}",
+          "auth": "dual-token",
+          "summary": "Voice Profiles delete."
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/voice-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-voice-app-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "powershell -NoProfile -Command \"Get-Content specs/component.spec.json -Raw | ConvertFrom-Json | Out-Null\""
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
