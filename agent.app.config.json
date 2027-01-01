@@ -15,7 +15,7 @@
     "appType": "SDK",
     "versionSource": "package.json",
     "identifiers": {
-      "packageName": "@sdkwork/voice-workspace",
+      "packageName": "com.sdkwork.voice",
       "bundleId": null,
       "desktopAppId": "com.sdkwork.voice",
       "containerImage": "registry.sdkwork.com/apps/sdkwork-voice"

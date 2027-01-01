@@ -10,7 +10,7 @@
     "appType": "APP_HTML",
     "versionSource": "package.json",
     "identifiers": {
-      "packageName": "@sdkwork/voice-pc-workspace"
+      "packageName": "com.sdkwork.voice.pc"
     },
     "officialWebsiteUrl": "https://sdkwork.com/apps/sdkwork-voice-pc"
   },
