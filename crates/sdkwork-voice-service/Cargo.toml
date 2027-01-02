@@ -15,6 +15,7 @@ name = "sdkwork_voice_service"
 [dependencies]
 async-trait.workspace = true
 sdkwork-utils-rust.workspace = true
+sdkwork-open-core = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-core" }
 sdkwork-voice-contract.workspace = true
 sdkwork-voice-generation-provider-spi.workspace = true
 serde_json.workspace = true

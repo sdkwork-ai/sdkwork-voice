@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use sdkwork_open_core::webhook::verify_hmac_sha256_payload;
 use sdkwork_utils_rust::{format_datetime, now, PageInfo, PageMode};
 use sdkwork_voice_contract::{
     VoiceOperationType, VoiceRuntimeContext, VoiceServiceError, VoiceTaskStatus,
@@ -197,13 +198,17 @@ fn verify_provider_webhook_signature(
 
     let payload = body.get("payload").cloned().unwrap_or_else(|| body.clone());
     let payload_bytes = payload.to_string();
-    let expected = sdkwork_utils_rust::hmac_sha256(payload_bytes.as_bytes(), secret.as_bytes());
-    if !constant_time_eq(signature.as_bytes(), expected.as_bytes()) {
-        return Err(VoiceServiceError::unauthenticated(
-            "provider webhook signature verification failed",
-        ));
-    }
-    Ok(())
+    verify_provider_webhook_signature_value(&secret, payload_bytes.as_bytes(), signature)
+}
+
+fn verify_provider_webhook_signature_value(
+    secret: &str,
+    payload_bytes: &[u8],
+    signature: &str,
+) -> Result<(), VoiceServiceError> {
+    verify_hmac_sha256_payload(secret, payload_bytes, signature).map_err(|_| {
+        VoiceServiceError::unauthenticated("provider webhook signature verification failed")
+    })
 }
 
 fn voice_webhook_dev_mode_enabled() -> bool {
@@ -352,16 +357,6 @@ fn webhook_secret_for_provider(provider_code: &str) -> Option<String> {
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
-}
-
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    if left.len() != right.len() {
-        return false;
-    }
-    left.iter()
-        .zip(right.iter())
-        .fold(0u8, |acc, (a, b)| acc | (a ^ b))
-        == 0
 }
 
 async fn create_voice_task(
@@ -950,8 +945,8 @@ fn validate_clone_samples(samples: &[Value]) -> Result<(), VoiceServiceError> {
         )));
     }
     for (index, sample) in samples.iter().enumerate() {
-        let url = string_field(sample, &["url", "publicUrl", "public_url", "uri"])
-            .unwrap_or_default();
+        let url =
+            string_field(sample, &["url", "publicUrl", "public_url", "uri"]).unwrap_or_default();
         if url.trim().is_empty() {
             return Err(VoiceServiceError::validation(format!(
                 "samples[{index}] must carry a url"
@@ -978,8 +973,14 @@ fn validate_clone_samples(samples: &[Value]) -> Result<(), VoiceServiceError> {
 fn validate_clone_consent(consent: Option<&Value>) -> Result<(), VoiceServiceError> {
     let consent = consent
         .ok_or_else(|| VoiceServiceError::validation("consent is required to clone a voice"))?;
-    if !consent.get("accepted").and_then(Value::as_bool).unwrap_or(false) {
-        return Err(VoiceServiceError::validation("consent.accepted must be true"));
+    if !consent
+        .get("accepted")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
+        return Err(VoiceServiceError::validation(
+            "consent.accepted must be true",
+        ));
     }
     let signer = string_field(consent, &["signerName", "signer_name"]).unwrap_or_default();
     if signer.trim().is_empty() {
@@ -1797,7 +1798,10 @@ pub fn task_to_json(task: &VoiceTaskRecord) -> Value {
 fn task_to_backend_json(task: &VoiceTaskRecord) -> Value {
     let mut value = task_to_json(task);
     if let Value::Object(map) = &mut value {
-        map.insert("requestJson".to_owned(), Value::String(task.request_json.clone()));
+        map.insert(
+            "requestJson".to_owned(),
+            Value::String(task.request_json.clone()),
+        );
     }
     value
 }
@@ -1947,15 +1951,29 @@ mod voice_clone_tests {
     #[test]
     fn clone_requires_an_accepted_consent() {
         assert!(validate_clone_consent(None).is_err());
-        assert!(validate_clone_consent(Some(&json!({ "accepted": false, "signerName": "A", "statement": "S" }))).is_err());
-        assert!(validate_clone_consent(Some(&json!({ "accepted": true, "signerName": "", "statement": "S" }))).is_err());
-        assert!(validate_clone_consent(Some(&json!({ "accepted": true, "signerName": "A", "statement": "" }))).is_err());
-        assert!(validate_clone_consent(Some(&json!({ "accepted": true, "signerName": "A", "statement": "S" }))).is_ok());
+        assert!(validate_clone_consent(Some(
+            &json!({ "accepted": false, "signerName": "A", "statement": "S" })
+        ))
+        .is_err());
+        assert!(validate_clone_consent(Some(
+            &json!({ "accepted": true, "signerName": "", "statement": "S" })
+        ))
+        .is_err());
+        assert!(validate_clone_consent(Some(
+            &json!({ "accepted": true, "signerName": "A", "statement": "" })
+        ))
+        .is_err());
+        assert!(validate_clone_consent(Some(
+            &json!({ "accepted": true, "signerName": "A", "statement": "S" })
+        ))
+        .is_ok());
     }
 
     #[test]
     fn clone_samples_must_carry_audio_urls() {
-        assert!(validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url" })]).is_err());
+        assert!(
+            validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url" })]).is_err()
+        );
         assert!(validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url", "url": "data:audio/webm;base64,AA==", "mimeType": "video/mp4" })]).is_err());
         assert!(validate_clone_samples(&[json!({ "kind": "audio", "source": "data_url", "url": "data:audio/webm;base64,AA==", "mimeType": "audio/webm" })]).is_ok());
     }
@@ -1966,5 +1984,24 @@ mod voice_clone_tests {
         assert_eq!(43, clone_profile_id(r#"{"profileId":43}"#).unwrap());
         assert!(clone_profile_id(r#"{"profileId":"not-an-id"}"#).is_none());
         assert!(clone_profile_id("not json").is_none());
+    }
+
+    #[test]
+    fn provider_webhook_signature_verifies_hex_prefixed_and_rejects_tampering() {
+        let secret = "voice-webhook-secret";
+        let payload = b"{\"event\":\"voice.completed\"}";
+        let hex = sdkwork_open_core::webhook::sign_hmac_sha256_hex(secret, payload);
+        assert!(verify_provider_webhook_signature_value(secret, payload, &hex).is_ok());
+        assert!(
+            verify_provider_webhook_signature_value(secret, payload, &hex.to_uppercase()).is_ok()
+        );
+        assert!(
+            verify_provider_webhook_signature_value(secret, payload, &format!("sha256={hex}"))
+                .is_ok()
+        );
+        assert!(verify_provider_webhook_signature_value(secret, b"tampered", &hex).is_err());
+        assert!(
+            verify_provider_webhook_signature_value(secret, payload, "not-a-signature").is_err()
+        );
     }
 }
